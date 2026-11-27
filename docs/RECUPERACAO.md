@@ -1,0 +1,80 @@
+# Destrava — Relatório de recuperação
+
+*Gerado em 26/11/2026 a partir do repositório `destrava` (branch `fase-1-nucleo`, último commit 8ff6e20 de 04/11/2026). Trabalho feito na branch `recuperacao`; `main` e `fase-1-nucleo` não foram alteradas.*
+
+## 1. Resumo
+
+O código da Fase 1 está **íntegro**: instala, passa em todos os testes, passa no lint e compila. O que impede o Destrava de "voltar ao ar" não é o código, e sim:
+
+1. **O projeto Supabase está pausado** (`INACTIVE`, plano grátis, risco já previsto no spec). Sem ele não há login, banco, provas nem vídeo. A restauração foi tentada e **foi bloqueada pela permissão da sessão**; precisa ser feita por você (seção 7).
+2. **O código só existe na branch `fase-1-nucleo`.** A `main` (branch padrão) tem apenas 3 arquivos de documentação.
+3. Fases 2 (pagamentos) e 3 (admin, Platinum, legais) **ainda não foram desenvolvidas** (é o planejado no roteiro do spec).
+
+## 2. Evidências de teste (executadas nesta sessão)
+
+| Verificação | Resultado |
+|---|---|
+| `npm ci` | OK |
+| `npm test` (domínio, Edge Functions, scripts) | 13 arquivos, **155 testes passando** |
+| `vitest` do front (`web/`) | 26 arquivos, **117 testes passando** |
+| `npm --prefix web run lint` | sem erros |
+| `npm --prefix web run build` | OK; PWA gerado (35 arquivos pré-cacheados, ~2 MB) |
+| Validação de `content/*.json` | 0 erros: nível 1 (9 aulas, 42 exercícios, 21 perguntas), nível 2 (12 aulas, 60 exercícios, 52 perguntas) |
+| Varredura de credenciais (código e histórico git) | nada exposto; só `.env.example` vazios |
+
+**Não testado (dependia de infraestrutura indisponível):** login real, gravação no banco, Edge Functions publicadas, reprodução de vídeo, salvamento de progresso em produção, QR de certificado no celular, instalação do PWA. Nada disso foi declarado como funcionando.
+
+## 3. Arquitetura (confirmada no código)
+
+- **Front:** React 18 + Vite 5 + react-router 6, PWA (vite-plugin-pwa), CodeMirror para exercícios de código, jsPDF + qrcode para certificado. Lógica de negócio compartilhada via aliases `@domain` e `@grader`.
+- **Back:** Supabase. Postgres com RLS em todas as tabelas, trigger de criação de perfil, funções `update_my_name` e `verify_certificate`. Edge Functions `video-url`, `exam-start`, `exam-submit` (todas com `verify_jwt = true`), regras puras em `supabase/functions/_shared`.
+- **Vídeo:** URL assinada de 3 h. **Desvio do spec:** o spec previa Cloudflare R2; o código usa **Backblaze B2** (S3) com fallback para o bucket privado `lesson-videos` do Supabase Storage.
+- **Correção de prova no servidor:** QuickJS (JS isolado, com timeout), linkedom e postcss (HTML/CSS).
+- **Publicação:** Cloudflare Worker `destrava` (assets estáticos, `wrangler.jsonc`); existe e foi modificado por último em 04/11/2026.
+- **Produção de conteúdo:** projeto Remotion em `video/` (vídeos das aulas dos níveis 1 e 2-parcial e 15 reels), roteiros em `aulas/` e `promo/`.
+
+### Rotas do app
+`/`, `/cadastro`, `/entrar`, `/esqueci-senha`, `/nova-senha`, `/termos`, `/privacidade`, `/painel`, `/niveis`, `/aula/:lessonId`, `/prova/:levelId`, `/prova/:levelId/resultado`, `/certificados`, `/certificado/:code` (pública).
+
+### Variáveis de ambiente
+- Front: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`.
+- Importação: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (só na sua máquina).
+- Edge Function de vídeo: `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET`, `B2_ENDPOINT`, `B2_REGION` (opcional). `SUPABASE_URL/ANON_KEY/SERVICE_ROLE_KEY` são injetadas pelo Supabase.
+- Upload de vídeo: `B2_UPLOAD_KEY_ID`, `B2_UPLOAD_APPLICATION_KEY` em `.env.upload`.
+
+## 4. Funcionalidades
+
+**Implementadas (código + testes automatizados):** cadastro/login/recuperação de senha, perfis e planos (`free/gold/platinum`, definidos à mão no banco), painel do aluno (próxima aula, vidas, sequência, XP), mapa de níveis com travas, aula com vídeo protegido, retomada e velocidade, exercícios (múltipla escolha, lacuna, ordenar, código com sandbox), vidas do plano grátis, prova com nota mínima de 90% corrigida no servidor, espera por plano, idempotência de envio, certificado em PDF com QR, verificação pública, PWA, responsividade (CSS), página inicial.
+
+**Incompletas / provisórias:** Termos e Privacidade são texto provisório (exigem revisão de advogado antes de cobrar); nomes dos níveis 3 a 5 e todo o conteúdo dos níveis 3 a 5; vídeos finais (Remotion cobre n1 inteiro e n2 aulas 1 a 3, ver commits).
+
+**Não iniciadas (Fases 2 e 3 do spec):** pagamentos Mercado Pago, webhooks, cancelamento/reembolso, painel admin e importação pelo painel, projetos Platinum, correção com IA, trilha de carreira, links do WhatsApp com consentimento, conquistas com medalhas.
+
+**Quebradas:** nenhuma funcionalidade com defeito de código foi encontrada nos testes automatizados. A única quebra funcional encontrada foi o `upload-video.js` (abaixo).
+
+## 5. Problemas encontrados e tratamento
+
+| # | Gravidade | Problema | Situação |
+|---|---|---|---|
+| 1 | **Crítica** | Projeto Supabase pausado (`INACTIVE`) | **Pendente: ação sua** (seção 7) |
+| 2 | **Alta** | Código só na branch `fase-1-nucleo`; `main` sem código | **Pendente: decisão sua** (mesclar `recuperacao` na `main`) |
+| 3 | Média | `scripts/upload-video.js` quebrava em instalação limpa (`dotenv` ausente do `package.json`) | **Corrigido** (`dotenv` como devDependency) |
+| 4 | Média | README só tinha 4 linhas e o comando de teste do front estava errado (rodava os testes do back) | **Corrigido** (README reescrito) |
+| 5 | Média | `npm audit`: 12 avisos (2 críticos, 1 alto). Todos em ferramentas de desenvolvimento (vitest, vite/esbuild, workbox), exceto `react-router` (moderado, em produção). Todas as correções exigem salto de versão major (Vite 8, Vitest 5, Router 7) | **Não alterado** de propósito: troca de versões major é mudança estrutural. Recomendado tratar em tarefa própria, com os testes como rede de segurança |
+| 6 | Baixa | `LessonPage` gera chunk de 652 kB (carregamento sob demanda, só nessa rota) | Aceitável; otimizar depois |
+| 7 | Baixa | `supabase/config.toml` com `project_id` de scratch (só afeta o ambiente local) | Sem ação |
+| 8 | Baixa | Divergência spec x código (R2 x B2/Supabase Storage) | Documentado; o código é a fonte de verdade |
+| 9 | Aviso | Limite conhecido nos testes: regex com backtracking pesado ignora o timeout do QuickJS | Já documentado nos testes; risco restrito a questões práticas de prova escritas pelo admin |
+
+## 6. Como executar e publicar
+Veja o `README.md`.
+
+## 7. Pendências que dependem de você / recursos externos
+
+1. **Restaurar o projeto Supabase** `oohwdosarnymaqgpudzi` (painel do Supabase > Restore project). Depois, rode `npx supabase db push` apenas se faltarem migrações, e confira com `supabase/tests/rls-check.sql`. A restauração via esta sessão foi negada pela permissão; se quiser que eu faça, autorize a ação.
+2. Conferir/definir os secrets da Edge Function (`B2_*`) e republicar `video-url`, `exam-start`, `exam-submit` (`--use-api`).
+3. Subir os vídeos (`scripts/upload-video.js`) e importar o conteúdo (`scripts/import-content.js`).
+4. Em Supabase Auth, configurar Site URL e Redirect URLs com o endereço publicado do Worker.
+5. Decidir sobre a `main` (mesclar `recuperacao`).
+6. Revisão jurídica dos textos de Termos/Privacidade antes de qualquer cobrança.
+7. Como boa prática: se a service role ou chaves B2 já foram coladas em algum chat ou arquivo fora do Git, rotacione-as. Nenhuma foi encontrada no repositório.

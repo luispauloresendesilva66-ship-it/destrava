@@ -17,6 +17,7 @@
     "quickjs-emscripten": "^0.31.0"
   },
   "devDependencies": {
-    "@resvg/resvg-js": "^2.6.2"
+    "@resvg/resvg-js": "^2.6.2",
+    "dotenv": "^16.6.1"
   }
 }
