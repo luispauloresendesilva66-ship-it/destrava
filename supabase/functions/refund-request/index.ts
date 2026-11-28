@@ -10,10 +10,11 @@ Deno.serve(withAuth(async ({ req, userId }) => {
   const reason = typeof body?.reason === 'string' ? body.reason.trim() : ''
   if (!UUID.test(paymentId)) throw new HttpError(400, 'Pagamento inválido.')
   if (reason.length < 5 || reason.length > 2000) throw new HttpError(400, 'Informe um motivo entre 5 e 2.000 caracteres.')
-  const { data: payment, error } = await db.from('payments').select('id, status').eq('id', paymentId).eq('user_id', userId).maybeSingle()
+  const { data: payment, error } = await db.from('payments').select('id, status, payment_type').eq('id', paymentId).eq('user_id', userId).maybeSingle()
   if (error) throw new HttpError(500, 'Não foi possível consultar o pagamento.')
   if (!payment) throw new HttpError(404, 'Pagamento não encontrado.')
   if (payment.status !== 'approved') throw new HttpError(409, 'Somente pagamentos aprovados podem receber solicitação de reembolso.')
+  if (payment.payment_type === 'subscription') throw new HttpError(409, 'Reembolso de assinatura precisa de análise manual do suporte.')
   const { data: existing, error: existingError } = await db.from('refund_requests').select('id').eq('payment_id', paymentId).in('status', ['requested', 'approved', 'processing', 'refunded']).limit(1).maybeSingle()
   if (existingError) throw new HttpError(500, 'Não foi possível verificar solicitações anteriores.')
   if (existing) throw new HttpError(409, 'Já existe uma solicitação de reembolso para este pagamento.')

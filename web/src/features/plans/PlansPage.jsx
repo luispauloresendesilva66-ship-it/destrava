@@ -86,7 +86,7 @@ export default function PlansPage() {
         <ul>{account.payments.map((payment) => (
           <li key={payment.id}>
             {date(payment.created_at)} · {payment.payment_type} · {payment.status} · {money(payment.amount, payment.currency)}
-            {payment.status === 'approved' && <button type="button" disabled={Boolean(refundBusy)} onClick={() => requestRefund(payment.id)}>{refundBusy === payment.id ? 'Enviando…' : 'Solicitar reembolso'}</button>}
+            {payment.status === 'approved' && payment.payment_type !== 'subscription' && <button type="button" disabled={Boolean(refundBusy)} onClick={() => requestRefund(payment.id)}>{refundBusy === payment.id ? 'Enviando…' : 'Solicitar reembolso'}</button>}
           </li>
         ))}</ul>
       </section>}
