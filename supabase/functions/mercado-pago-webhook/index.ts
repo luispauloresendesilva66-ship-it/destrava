@@ -1,0 +1,143 @@
+// Mercado Pago webhook receiver. It trusts only API resources fetched server-to-server.
+import { createClient } from '@supabase/supabase-js'
+import { validateMercadoPagoSignature } from '../_shared/domain/mercado-pago-webhook.js'
+
+const env = (name) => Deno.env.get(name)
+const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
+const token = env('MERCADOPAGO_ACCESS_TOKEN')
+const secret = env('MERCADOPAGO_WEBHOOK_SECRET')
+
+const respond = (status = 200) => new Response(null, { status })
+const fail = (message, status = 500) => {
+  console.error(message)
+  return respond(status)
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204 })
+  if (req.method !== 'POST') return respond(405)
+  if (!token || !secret) return fail('Mercado Pago webhook secrets are missing', 503)
+
+  const url = new URL(req.url)
+  const body = await req.json().catch(() => null)
+  const dataId = url.searchParams.get('data.id') ?? body?.data?.id
+  const topic = url.searchParams.get('type') ?? body?.type ?? body?.topic
+  const requestId = req.headers.get('x-request-id')
+  const valid = await validateMercadoPagoSignature({
+    xSignature: req.headers.get('x-signature'),
+    xRequestId: requestId,
+    dataId: dataId ? String(dataId) : '',
+    secret,
+  }).catch(() => false)
+  if (!valid) return respond(401)
+  if (!dataId || !topic) return respond(400)
+
+  const eventId = body?.id !== undefined ? String(body.id) : `${topic}:${dataId}:${req.headers.get('x-signature')}`
+  const { data: event, error: eventError } = await db.from('payment_webhook_events').insert({
+    provider: 'mercadopago',
+    provider_event_id: eventId,
+    event_type: String(topic),
+    resource_id: String(dataId),
+    payload: body ?? {},
+    processing_status: 'processing',
+    attempts: 1,
+  }).select('id').maybeSingle()
+
+  if (eventError?.code === '23505') return respond(200)
+  if (eventError || !event) return fail('Could not persist Mercado Pago webhook event')
+
+  try {
+    if (topic === 'subscription_preapproval') {
+      const response = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(dataId)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const resource = await response.json()
+      if (!response.ok) throw new Error('Could not fetch subscription from Mercado Pago')
+      const externalId = resource.external_reference
+      const { data: subscription, error } = await db.from('subscriptions')
+        .select('id, user_id, plan, status, amount')
+        .eq('id', externalId)
+        .maybeSingle()
+      if (error) throw error
+      if (!subscription || subscription.provider_subscription_id !== String(dataId)) {
+        // Allow first notification to arrive before the checkout request stores the provider ID.
+        if (!subscription) throw new Error('Subscription reference not found')
+        const { error: linkError } = await db.from('subscriptions').update({
+          provider_subscription_id: String(dataId),
+          status: resource.status === 'authorized' ? 'authorized' : resource.status === 'paused' ? 'paused' : 'pending',
+          current_period_start: resource.date_created ?? null,
+          current_period_end: resource.next_payment_date ?? null,
+          next_payment_at: resource.next_payment_date ?? null,
+          metadata: { status_detail: resource.status ?? null },
+        }).eq('id', subscription.id)
+        if (linkError) throw linkError
+      } else {
+        const mapped = resource.status === 'authorized' ? 'authorized'
+          : resource.status === 'paused' ? 'paused'
+          : resource.status === 'cancelled' ? 'cancelled' : 'pending'
+        const { error: updateError } = await db.from('subscriptions').update({
+          status: mapped,
+          current_period_end: resource.next_payment_date ?? null,
+          next_payment_at: resource.next_payment_date ?? null,
+          cancelled_at: mapped === 'cancelled' ? new Date().toISOString() : null,
+          metadata: { status_detail: resource.status ?? null },
+        }).eq('id', subscription.id)
+        if (updateError) throw updateError
+      }
+      if (resource.status === 'authorized') {
+        const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
+        if (planError) throw planError
+      }
+    } else if (topic === 'payment') {
+      const response = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+      const payment = await response.json()
+      if (!response.ok) throw new Error('Could not fetch payment from Mercado Pago')
+      if (payment.preapproval_id) {
+        const { data: subscription, error: subscriptionError } = await db.from('subscriptions')
+          .select('id, user_id, plan, amount, currency')
+          .eq('provider_subscription_id', String(payment.preapproval_id))
+          .maybeSingle()
+        if (subscriptionError) throw subscriptionError
+        if (subscription) {
+          const status = ['approved', 'rejected', 'cancelled', 'refunded', 'charged_back', 'in_process'].includes(payment.status)
+            ? payment.status : 'pending'
+          const { error: paymentError } = await db.from('payments').upsert({
+            user_id: subscription.user_id,
+            subscription_id: subscription.id,
+            provider: 'mercadopago',
+            provider_payment_id: String(payment.id),
+            payment_type: 'subscription',
+            plan_granted: subscription.plan,
+            status,
+            amount: Number(payment.transaction_amount),
+            currency: payment.currency_id ?? 'BRL',
+            approved_at: status === 'approved' ? payment.date_approved ?? new Date().toISOString() : null,
+            raw_status_detail: payment.status_detail ?? null,
+            metadata: { preapproval_id: String(payment.preapproval_id) },
+          }, { onConflict: 'provider_payment_id' })
+          if (paymentError) throw paymentError
+          if (status === 'approved') {
+            const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
+            if (planError) throw planError
+          }
+        }
+      }
+    }
+
+    const { error: doneError } = await db.from('payment_webhook_events').update({
+      processing_status: 'processed',
+      processed_at: new Date().toISOString(),
+      last_error: null,
+    }).eq('id', event.id)
+    if (doneError) throw doneError
+    return respond(200)
+  } catch (error) {
+    await db.from('payment_webhook_events').update({
+      processing_status: 'failed',
+      last_error: String(error?.message ?? 'processing_error').slice(0, 500),
+    }).eq('id', event.id)
+    return fail(error?.message ?? 'Webhook processing failed')
+  }
+})
