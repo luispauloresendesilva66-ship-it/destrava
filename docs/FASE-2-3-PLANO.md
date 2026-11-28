@@ -1,55 +1,45 @@
 # Destrava — Fase 2 e 3: comercial, administração e Platinum
 
-Status: implementação parcial na branch `fase-2-comercial-admin`. Não mesclar na `main` nem publicar até concluir homologação. Nenhuma migração ou Edge Function nova foi aplicada ao projeto Supabase de produção.
+**Status:** implementação parcial na branch `fase-2-comercial-admin`. O PR #1 permanece draft. Não mesclar nem publicar até concluir revisão e homologação.
 
-## Entregue no código
-- Migrações de base para assinaturas, pagamentos, eventos de webhook, solicitações de reembolso e auditoria.
-- RLS habilitada nas tabelas financeiras e administrativas; acesso direto do navegador revogado.
-- RPC administrativa para alterar plano e gravar auditoria na mesma transação.
-- Painel administrativo inicial: indicadores e pagamentos recentes; endpoint confere `profiles.role` no servidor.
-- Endpoint de alteração manual de plano com autorização server-side e auditoria.
-- Catálogo de preços no backend. Checkout não confia em valores enviados pelo navegador.
-- Checkout recorrente Gold via API de preapproval do Mercado Pago.
-- Webhook valida HMAC, consulta o recurso na API do Mercado Pago, grava eventos idempotentes e permite retentar eventos que falharam.
-- Página de planos, consulta privada da conta de cobrança, histórico de pagamentos e endpoint de cancelamento.
-- Platinum, certificado avulso e combo permanecem indisponíveis para venda até que os benefícios/fluxos estejam concluídos.
+## Implementado no código
+- Migrations `0004` a `0006`: tabelas financeiras/admin, RPC de alteração de plano e rotina de expiração.
+- RLS habilitada nas tabelas financeiras e acesso direto revogado para anon/authenticated.
+- Edge Functions com autorização server-side para checkout, conta de cobrança, cancelamento, webhook, reembolsos e administração.
+- Catálogo server-side com Gold recorrente a R$ 39,99/mês. Platinum, certificado avulso e combo indisponíveis.
+- Webhook HMAC e consulta server-to-server do recurso Mercado Pago; persistência de eventos e tentativa de retry.
+- Proteção de assinatura contra evento atrasado que tente reativar estado cancelado/expirado.
+- Solicitação de reembolso pelo aluno e processamento de pagamentos avulsos pela administração, com chave de idempotência do provedor.
+- Interface inicial `/planos` e `/admin`.
 
-## Ainda não implementado ou não homologado
-- Checkout de pagamentos avulsos (certificado/combo) e emissão/associação de certificado comprado.
-- Reembolso: pedido do aluno, análise administrativa e chamada de refund API.
-- Expiração programada do acesso após cancelamento/fim do período e política completa de inadimplência/tolerância.
-- Painel administrativo completo: pesquisa de alunos, edição de conteúdo, assinaturas detalhadas, fila de reembolso e métricas.
-- CRUD de níveis/aulas/exercícios/perguntas e importação de conteúdo pela interface.
-- Recursos Platinum: projetos guiados, submissão de URL, correção por IA limitada a 10/mês, carreira/quiz.
-- Testes de integração contra sandbox Mercado Pago, testes RLS em Supabase e validação das Edge Functions publicadas.
-- Testes CI no head atual devem ser confirmados após a última alteração.
+## Limites conhecidos
+- Não há checkout avulso de certificado/combo nem emissão/associação de certificado comprado.
+- O painel admin não tem CRUD de alunos, conteúdo, níveis, aulas, exercícios ou provas.
+- Recursos Platinum (projetos guiados, IA, carreira) não estão prontos e permanecem indisponíveis.
+- Reembolso de assinatura é encaminhado para análise manual.
+- O processamento de reembolso tem etapas no provedor e no banco que ainda exigem reconciliação em caso de falha parcial.
+- Webhook ainda precisa de proteção concorrente/transacional e homologação para chargeback, eventos fora de ordem e falhas de rede.
+- pg_cron ainda precisa ser validado no Supabase de teste.
+- CI valida testes de domínio, lint e build; não valida integração real com Supabase/Mercado Pago.
+- Preview automático Cloudflare reportou build failure em commit anterior; investigar logs no painel antes de qualquer publicação.
 
-## Segurança
-- O navegador nunca recebe Access Token do Mercado Pago nem service-role key.
-- A confirmação do checkout não libera acesso; o backend consulta a API oficial e só então atualiza o plano.
-- Webhooks verificam a assinatura HMAC e consultam o recurso por ID antes de confiar em status/valor.
-- Eventos são idempotentes; falhas persistidas podem ser reprocessadas em novas entregas.
-- Alterações administrativas de plano conferem o papel no servidor e registram trilha de auditoria.
-- Não enviar segredos por chat, GitHub, commits ou arquivos versionados.
+## Segurança e operação
+- Não colocar tokens em Git ou chat.
+- Usar somente credenciais e projeto Supabase de teste durante homologação.
+- Nunca liberar plano pelo redirect do checkout; só confirmação server-side.
+- Não mesclar PR, aplicar migrations em produção ou publicar Cloudflare sem autorização explícita.
+- Não alterar `main`, `recuperacao` nem a versão atualmente publicada.
 
-## Secrets necessários (configurar diretamente no Supabase)
-- `MERCADOPAGO_ACCESS_TOKEN`: token de teste durante homologação; produção só após aceite.
-- `MERCADOPAGO_WEBHOOK_SECRET`: assinatura secreta da aplicação Mercado Pago.
-- `APP_BASE_URL`: origem pública do frontend.
-- As funções existentes também precisam de `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` conforme configuração atual.
+## Próximos passos
+1. Revisar schema, migrations, permissões e funções no ambiente de teste.
+2. Configurar secrets de teste diretamente no Supabase.
+3. Homologar assinatura Gold, cancelamento, renovação, inadimplência, chargeback, reembolso e webhooks duplicados/atrasados.
+4. Resolver atomicidade/reconciliação e concorrência.
+5. Completar painel administrativo e os produtos que ainda estão bloqueados.
+6. Resolver a falha de build do preview Cloudflare.
+7. Confirmar CI verde no HEAD final, fazer revisão de segurança e só então pedir aprovação para merge/publicação.
 
-## Etapas para concluir
-1. Revisar migrations 0004/0005 e aplicar primeiro em ambiente Supabase de teste.
-2. Publicar somente as Edge Functions novas no ambiente de teste e configurar secrets de teste.
-3. Criar conta/aplicação de teste Mercado Pago; validar assinatura, aprovação, recusa, cancelamento, reentrega e duplicidade de webhooks.
-4. Validar período de acesso, expiração e recuperação de falhas; implementar rotina agendada de expiração.
-5. Concluir reembolsos, administração e recursos Platinum.
-6. Rodar CI no commit final, testes de integração e RLS.
-7. Revisar Termos, Privacidade, cobrança, cancelamento e reembolso.
-8. Só então pedir aprovação para merge e publicação.
-
-## Convenções comerciais
-- Preços atuais no catálogo: Gold R$ 39,99/mês e Platinum R$ 49,99/mês. Platinum ainda não pode ser contratado.
-- Pix/débito não são anunciados como recorrência automática sem confirmação de suporte do provedor.
-- Não liberar acesso por redirect ou parâmetro de URL.
-- Reembolso/chargeback deve preservar histórico acadêmico e seguir política formal, com trilha de auditoria.
+## Preços no catálogo
+- Gold: R$ 39,99/mês (único plano habilitado no checkout).
+- Platinum: R$ 49,99/mês (indisponível).
+- Certificado e combo: indisponíveis.

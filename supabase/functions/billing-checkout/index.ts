@@ -51,7 +51,7 @@ Deno.serve(withAuth(async ({ req, userId }) => {
   }).select('id').single()
   if (insertError || !row) throw new HttpError(500, 'Não foi possível iniciar sua assinatura.')
 
-  const callback = new URL('/planos/retorno', baseUrl).toString()
+  const callback = new URL('/planos', baseUrl).toString()
   const notification = `${env('SUPABASE_URL')}/functions/v1/mercado-pago-webhook`
   const response = await fetch('https://api.mercadopago.com/preapproval', {
     method: 'POST',

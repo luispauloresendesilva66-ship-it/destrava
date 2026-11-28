@@ -85,6 +85,12 @@ create table public.refund_requests (
   updated_at timestamptz not null default now()
 );
 
+-- Prevent concurrent duplicate requests for the same payment while an earlier request
+-- is still being reviewed or has already been processed.
+create unique index refund_requests_one_active_per_payment_idx
+  on public.refund_requests(payment_id)
+  where status in ('requested', 'approved', 'processing', 'refunded');
+
 create index refund_requests_status_idx on public.refund_requests(status, requested_at);
 create index refund_requests_user_idx on public.refund_requests(user_id, requested_at desc);
 

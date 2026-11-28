@@ -6,44 +6,53 @@ Branch de trabalho: `fase-2-comercial-admin`
 PR: https://github.com/luispauloresendesilva66-ship-it/destrava/pull/1
 Branch base do PR: `recuperacao`
 
-## Instrução principal
-Continue o trabalho nesta branch. Não faça merge, deploy nem altere `main`, `recuperacao` ou produção sem revisar e pedir confirmação operacional ao proprietário. A branch contém uma implementação parcial criada para ser revisada e completada; não assuma que o checkout está pronto para produção.
+## Estado confirmado
+- HEAD auditado antes desta atualização: `89681190031c3f6ad0faf088bf42140bd64c99f7`; novos commits podem existir depois deste registro.
+- A branch de trabalho está 28 commits à frente de `recuperacao`, sem commits atrás, e o PR continua aberto em modo draft.
+- No HEAD anterior, GitHub Actions concluiu testes de domínio, lint e build com sucesso.
+- O preview automático do Cloudflare reportou falha de build para o commit `2ba49e9`. O log está no painel Cloudflare; não foi possível inspecionar o motivo neste ambiente. CI verde não significa preview/deploy Cloudflare funcional.
+- Não foi feito merge, deploy, alteração da `main` nem alteração no Supabase de produção.
 
-## O que já foi adicionado
-- `supabase/migrations/0004_billing_admin.sql`: tabelas para subscriptions, payments, payment_webhook_events, refund_requests e admin_audit_logs, RLS e privilégios service-role.
-- `supabase/migrations/0005_admin_atomic_plan_change.sql`: RPC administrativa para mudar plano e registrar auditoria na mesma transação.
-- `supabase/migrations/0006_subscription_expiry.sql`: rotina pg_cron para expirar plano após período pago ou três dias de inadimplência.
-- `supabase/functions/_shared/domain/billing-catalog.js`: catálogo server-side; Gold mensal ativo; Platinum, certificado e combo indisponíveis.
-- `supabase/functions/_shared/domain/mercado-pago-webhook.js`: validação HMAC-SHA256 de x-signature.
-- `supabase/functions/billing-checkout/index.ts`: cria assinatura recorrente via preapproval do Mercado Pago.
-- `supabase/functions/mercado-pago-webhook/index.ts`: valida assinatura, busca recurso no Mercado Pago, persiste eventos idempotentes e tenta reprocessar falhas.
-- `supabase/functions/billing-account/index.ts`: consulta assinatura/histórico do usuário autenticado.
-- `supabase/functions/billing-cancel/index.ts`: cancela assinatura no provedor, preservando período de acesso registrado.
-- `supabase/functions/refund-request/index.ts` e `admin-refund-queue/index.ts`: solicitação do aluno e fila protegida de análise no admin; reembolso real ainda não automatizado.
-- `supabase/functions/admin-overview/index.ts` e `admin-set-plan/index.ts`: overview e alteração manual de plano com autorização no servidor.
-- UI inicial em `web/src/features/admin` e `web/src/features/plans`; rotas /admin e /planos.
-- CI em `.github/workflows/ci.yml`.
-- `docs/FASE-2-3-PLANO.md`: status detalhado.
+## O que existe no código
+- Migrations `0004_billing_admin.sql`, `0005_admin_atomic_plan_change.sql`, `0006_subscription_expiry.sql`.
+- Tabelas de assinaturas, pagamentos, eventos de webhook, solicitações de reembolso e auditoria, com RLS e acesso privilegiado via Edge Functions.
+- RPC `admin_set_profile_plan` para mudança manual de plano e auditoria na mesma transação.
+- Edge Functions: `billing-checkout`, `billing-account`, `billing-cancel`, `mercado-pago-webhook`, `refund-request`, `admin-overview`, `admin-refund-queue`, `admin-refund-process`, `admin-set-plan`.
+- Checkout recorrente Gold (R$ 39,99/mês) pelo Mercado Pago. Platinum, certificado avulso e combo continuam indisponíveis.
+- Interface inicial de planos e painel administrativo.
+- Reembolso de pagamentos avulsos é enviado ao Mercado Pago pelo endpoint administrativo; reembolso de assinatura é deliberadamente bloqueado e encaminhado para análise manual.
+- Rotina pg_cron proposta para expirar acesso no fim do período pago ou após três dias de inadimplência.
 
-## Atenção: revisão obrigatória antes de continuar
-1. Ler integralmente as duas migrações. Verificar grants, RLS, função `admin_set_profile_plan`, nomes de sequences e compatibilidade Supabase.
-2. Verificar que o helper `mercado-pago-webhook.js` segue exatamente a versão atual do manifesto de assinatura oficial. Confirmar uso do parâmetro `data.id`, header `x-request-id`, `x-signature` e o formato do tópico.
-3. Rever o ciclo de vida das assinaturas: notificações podem chegar fora de ordem; evento repetido; falha/retry; cancelamento; pagamento recusado; chargeback; renovação; expiração de acesso. Não permitir que notificação atrasada reative plano cancelado sem regra explícita.
-4. A função de webhook atualmente mapeia preapproval e payment, mas ainda não trata de forma completa inadimplência, reembolso, chargeback nem expiração automática. Projetar sincronização transacional/atômica e testes de integração.
-5. Revisar se o preço/currency do recurso retornado é suficiente para validar o plano e a conta correta.
-6. Rever política de cancelamento: `billing-cancel` solicita status cancelled ao provedor e guarda o período; ainda não há rotina agendada para revogar o plano quando o período acabar.
-7. A rotina pg_cron da migração 0006 precisa ser testada na instância Supabase alvo; confirmar se extensão pg_cron está disponível e se o job foi criado uma única vez.
-8. A UI Platinum é propositalmente não contratável. Não ativar até que projetos guiados, IA e carreira existam e tenham testes.
-9. Checkout avulso de certificado/combo ainda não está implementado. Solicitação de reembolso, fila admin e reembolso total de pagamentos avulsos estão no código; reembolso de assinatura é deliberadamente encaminhado para análise manual.
-9. Admin UI ainda é inicial. Conferir se rotas e navegação correspondem às permissões; implementar pesquisa/gestão de alunos e aprovação/processamento de reembolso apenas após política e endpoints seguros.
-10. Conferir a última execução do GitHub Actions para o HEAD atual, não confiar apenas em workflows de commits anteriores. Rodar testes, lint e build; corrigir falhas antes de marcar como pronto.
+## Correções recentes
+- Webhook de preapproval não pode reativar assinatura local cancelada/expirada nem uma assinatura com cancelamento agendado, mesmo que chegue evento atrasado de `authorized`.
+- Quando o provedor omite `next_payment_date` no cancelamento, o período final previamente salvo é preservado.
+- Testes unitários cobrem a resolução de status contra eventos atrasados.
+- Índice único parcial está sendo adicionado para impedir duas solicitações ativas de reembolso para o mesmo pagamento.
+- Retorno do checkout usa a rota existente `/planos`; não apontar para uma rota sem componente.
 
-## Bloqueios do proprietário
-- Secrets Supabase: `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `APP_BASE_URL`; nunca pedir para colar no chat ou commit.
-- Aplicar migrações e publicar Edge Functions apenas em ambiente de teste primeiro.
-- Homologar com credenciais de teste Mercado Pago.
-- O usuário não tem acesso ao painel Cloudflare neste momento; não depender de Cloudflare para desenvolver, e não prometer publicação.
-- Não mexer na versão do site que está no ar.
+## Revisões e homologações ainda obrigatórias
+1. Inspecionar integralmente as migrations e validar compatibilidade no Supabase de teste. Confirmar a extensão `pg_cron`, o schema `cron`, a permissão para criar o job e a execução agendada.
+2. Verificar o schema real de `profiles` e todas as relações/FKs usadas pelas Edge Functions.
+3. Homologar com credenciais de teste Mercado Pago: criar assinatura, aprovar, recusar, cancelar, renovar, reentregar webhook e verificar duplicidade.
+4. Rever concorrência/idempotência do webhook: duas entregas simultâneas do mesmo evento ainda precisam de proteção transacional/lock no banco; o upsert e o registro de eventos não substituem teste concorrente.
+5. Implementar e homologar tratamento explícito de chargeback/reembolso de assinatura e cancelamento da recorrência no provedor quando necessário.
+6. Rever atomicidade entre Mercado Pago e banco em reembolsos. Se o provedor confirmar e o update local falhar, reconciliar pelo ID do reembolso sem criar outro.
+7. Validar que a política de expiração e tolerância de inadimplência corresponde aos Termos e ao comportamento real do Mercado Pago.
+8. Testar RLS, CORS, autenticação, contas admin/aluno e erros de funções publicadas.
+9. Investigar a falha de build do preview Cloudflare no log da tentativa do commit `2ba49e9`; não publicar produção para testar.
+10. Conferir Actions novamente no HEAD final. Os testes atuais são unitários/de domínio, não integração real de provedor.
 
-## Objetivo final
-Entregar um PR revisado, com testes unitários e integração, migrações seguras, documentação operacional e lista curta das ações manuais restantes. Somente então o proprietário enviará o pacote ao Claude para revisão final/homologação, sem duplicar funcionalidades.
+## Secrets e bloqueios do proprietário
+Configure diretamente no Supabase de teste, nunca por chat nem em arquivos versionados:
+- `MERCADOPAGO_ACCESS_TOKEN` (token de teste)
+- `MERCADOPAGO_WEBHOOK_SECRET`
+- `APP_BASE_URL`
+- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` conforme o ambiente Supabase
+
+O proprietário precisa ter acesso ao Supabase de teste e ao Mercado Pago de teste para a homologação. O acesso ao painel Cloudflare não está disponível para o usuário neste momento; não depender dele para continuar revisão de código. Não pedir nem compartilhar service-role key ou tokens no chat.
+
+## Regras
+- Não fazer merge, deploy, aplicar migrations ou alterar dados reais sem autorização operacional explícita.
+- Não alterar `main`, `recuperacao` ou o site publicado.
+- Não ativar Platinum nem pagamentos avulsos enquanto os benefícios/fluxos não estiverem implementados.
+- Não afirmar que cobrança está pronta para produção antes da homologação completa.
