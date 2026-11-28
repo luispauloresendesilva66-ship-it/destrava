@@ -12,6 +12,7 @@ Continue o trabalho nesta branch. Não faça merge, deploy nem altere `main`, `r
 ## O que já foi adicionado
 - `supabase/migrations/0004_billing_admin.sql`: tabelas para subscriptions, payments, payment_webhook_events, refund_requests e admin_audit_logs, RLS e privilégios service-role.
 - `supabase/migrations/0005_admin_atomic_plan_change.sql`: RPC administrativa para mudar plano e registrar auditoria na mesma transação.
+- `supabase/migrations/0006_subscription_expiry.sql`: rotina pg_cron para expirar plano após período pago ou três dias de inadimplência.
 - `supabase/functions/_shared/domain/billing-catalog.js`: catálogo server-side; Gold mensal ativo; Platinum, certificado e combo indisponíveis.
 - `supabase/functions/_shared/domain/mercado-pago-webhook.js`: validação HMAC-SHA256 de x-signature.
 - `supabase/functions/billing-checkout/index.ts`: cria assinatura recorrente via preapproval do Mercado Pago.
@@ -31,8 +32,9 @@ Continue o trabalho nesta branch. Não faça merge, deploy nem altere `main`, `r
 4. A função de webhook atualmente mapeia preapproval e payment, mas ainda não trata de forma completa inadimplência, reembolso, chargeback nem expiração automática. Projetar sincronização transacional/atômica e testes de integração.
 5. Revisar se o preço/currency do recurso retornado é suficiente para validar o plano e a conta correta.
 6. Rever política de cancelamento: `billing-cancel` solicita status cancelled ao provedor e guarda o período; ainda não há rotina agendada para revogar o plano quando o período acabar.
-7. A UI Platinum é propositalmente não contratável. Não ativar até que projetos guiados, IA e carreira existam e tenham testes.
-8. Checkout avulso de certificado/combo e reembolsos ainda não estão implementados.
+7. A rotina pg_cron da migração 0006 precisa ser testada na instância Supabase alvo; confirmar se extensão pg_cron está disponível e se o job foi criado uma única vez.
+8. A UI Platinum é propositalmente não contratável. Não ativar até que projetos guiados, IA e carreira existam e tenham testes.
+9. Checkout avulso de certificado/combo ainda não está implementado. Solicitação de reembolso, fila admin e reembolso total de pagamentos avulsos estão no código; reembolso de assinatura é deliberadamente encaminhado para análise manual.
 9. Admin UI ainda é inicial. Conferir se rotas e navegação correspondem às permissões; implementar pesquisa/gestão de alunos e aprovação/processamento de reembolso apenas após política e endpoints seguros.
 10. Conferir a última execução do GitHub Actions para o HEAD atual, não confiar apenas em workflows de commits anteriores. Rodar testes, lint e build; corrigir falhas antes de marcar como pronto.
 
