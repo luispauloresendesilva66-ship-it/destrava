@@ -33,7 +33,8 @@ Deno.serve(async (req) => {
   if (!dataId || !topic) return respond(400)
 
   const eventId = body?.id !== undefined ? String(body.id) : `${topic}:${dataId}:${req.headers.get('x-signature')}`
-  const { data: event, error: eventError } = await db.from('payment_webhook_events').insert({
+  let event
+  const { data: insertedEvent, error: eventError } = await db.from('payment_webhook_events').insert({
     provider: 'mercadopago',
     provider_event_id: eventId,
     event_type: String(topic),
@@ -43,8 +44,26 @@ Deno.serve(async (req) => {
     attempts: 1,
   }).select('id').maybeSingle()
 
-  if (eventError?.code === '23505') return respond(200)
-  if (eventError || !event) return fail('Could not persist Mercado Pago webhook event')
+  if (eventError?.code === '23505') {
+    const { data: previous, error: previousError } = await db.from('payment_webhook_events')
+      .select('id, processing_status, attempts')
+      .eq('provider', 'mercadopago')
+      .eq('provider_event_id', eventId)
+      .maybeSingle()
+    if (previousError || !previous) return fail('Could not retrieve existing webhook event')
+    if (previous.processing_status === 'processed' || previous.processing_status === 'ignored') return respond(200)
+    const { error: retryError } = await db.from('payment_webhook_events').update({
+      processing_status: 'processing',
+      attempts: (previous.attempts ?? 0) + 1,
+      last_error: null,
+    }).eq('id', previous.id)
+    if (retryError) return fail('Could not restart failed webhook event')
+    event = { id: previous.id }
+  } else if (eventError || !insertedEvent) {
+    return fail('Could not persist Mercado Pago webhook event')
+  } else {
+    event = insertedEvent
+  }
 
   try {
     if (topic === 'subscription_preapproval') {
@@ -60,6 +79,12 @@ Deno.serve(async (req) => {
         .maybeSingle()
       if (error) throw error
       if (!subscription) throw new Error('Subscription reference not found')
+      const expectedAmount = Number(subscription.amount)
+      const reportedAmount = Number(resource.auto_recurring?.transaction_amount ?? subscription.amount)
+      const reportedCurrency = resource.auto_recurring?.currency_id ?? 'BRL'
+      if (expectedAmount !== reportedAmount || reportedCurrency !== 'BRL') {
+        throw new Error('Subscription amount or currency does not match the stored plan')
+      }
       const mapped = resource.status === 'authorized' ? 'authorized'
         : resource.status === 'paused' ? 'paused'
         : resource.status === 'cancelled' ? 'cancelled'

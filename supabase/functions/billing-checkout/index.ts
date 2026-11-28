@@ -27,6 +27,19 @@ Deno.serve(withAuth(async ({ req, userId }) => {
   const email = authData?.user?.email
   if (userError || !email) throw new HttpError(400, 'Sua conta precisa ter um e-mail válido para assinar.')
 
+  const { data: existing, error: existingError } = await db.from('subscriptions')
+    .select('id, plan, status')
+    .eq('user_id', userId)
+    .in('status', ['pending', 'authorized', 'past_due'])
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (existingError) throw new HttpError(500, 'Não foi possível verificar sua assinatura atual.')
+  if (existing?.status === 'pending') throw new HttpError(409, 'Você já tem uma assinatura em processamento. Aguarde a confirmação ou fale com o suporte.')
+  if (existing?.status === 'authorized' || existing?.status === 'past_due') {
+    throw new HttpError(409, 'Você já possui uma assinatura ativa. Para trocar de plano, solicite ajuda ao suporte.')
+  }
+
   const { data: row, error: insertError } = await db.from('subscriptions').insert({
     user_id: userId,
     provider: 'mercadopago',
