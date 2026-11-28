@@ -6,7 +6,7 @@
 
 O código da Fase 1 está **íntegro**: instala, passa em todos os testes, passa no lint e compila. O que impede o Destrava de "voltar ao ar" não é o código, e sim:
 
-1. **O projeto Supabase está pausado** (`INACTIVE`, plano grátis, risco já previsto no spec). Sem ele não há login, banco, provas nem vídeo. A restauração foi tentada e **foi bloqueada pela permissão da sessão**; precisa ser feita por você (seção 7).
+1. **O projeto Supabase estava pausado** (`INACTIVE`, plano grátis, risco já previsto no spec). Foi **restaurado em 28/11/2026** e está `ACTIVE_HEALTHY` (ver seção 2a). Atenção: projetos grátis voltam a pausar após 7 dias sem uso.
 2. **O código só existe na branch `fase-1-nucleo`.** A `main` (branch padrão) tem apenas 3 arquivos de documentação.
 3. Fases 2 (pagamentos) e 3 (admin, Platinum, legais) **ainda não foram desenvolvidas** (é o planejado no roteiro do spec).
 
@@ -23,6 +23,20 @@ O código da Fase 1 está **íntegro**: instala, passa em todos os testes, passa
 | Varredura de credenciais (código e histórico git) | nada exposto; só `.env.example` vazios |
 
 **Não testado (dependia de infraestrutura indisponível):** login real, gravação no banco, Edge Functions publicadas, reprodução de vídeo, salvamento de progresso em produção, QR de certificado no celular, instalação do PWA. Nada disso foi declarado como funcionando.
+
+## 2a. Estado da infraestrutura em 28/11/2026 (consultado após a restauração)
+
+| Item | Estado |
+|---|---|
+| Projeto Supabase | `ACTIVE_HEALTHY` (Postgres 17, us-east-1) |
+| Migrações 0001, 0002, 0003 | aplicadas |
+| RLS | ligado nas 11 tabelas |
+| Edge Functions | `video-url` (v5), `exam-start` (v4), `exam-submit` (v4): `ACTIVE`, `verify_jwt = true` |
+| Conteúdo no banco | 5 níveis; **só o nível 1 importado** (9 aulas, 42 exercícios, 21 perguntas + respostas, `exam_configs` com 10 perguntas por prova) |
+| Nível 2 | **não importado** (`content/nivel-2.json` está pronto e válido, mas o nível ainda se chama "Nível 2" no banco) |
+| Dados de uso | 1 usuário (plano free, papel student), 12 tentativas de exercício, 1 de prova, 1 progresso de aula, 0 certificados |
+| Bucket `lesson-videos` (Supabase Storage) | existe, vazio. Os 9 vídeos do nível 1 estão cadastrados com chaves `N1/a01.mp4` a `N1/a09.mp4`; se estiverem no Backblaze B2, as chaves `B2_*` precisam estar nos secrets (não dá para listar secrets por aqui) |
+| Alertas de segurança do Supabase | `verify_certificate` e `update_my_name` executáveis por `anon`/`authenticated` e `exam_answers`/`exam_questions` sem policy: **intencionais** (ver migração 0001). Pendente: ativar "leaked password protection" no painel Auth |
 
 ## 3. Arquitetura (confirmada no código)
 
@@ -71,7 +85,7 @@ Veja o `README.md`.
 
 ## 7. Pendências que dependem de você / recursos externos
 
-1. **Restaurar o projeto Supabase** `oohwdosarnymaqgpudzi` (painel do Supabase > Restore project). Depois, rode `npx supabase db push` apenas se faltarem migrações, e confira com `supabase/tests/rls-check.sql`. A restauração via esta sessão foi negada pela permissão; se quiser que eu faça, autorize a ação.
+1. ~~Restaurar o projeto Supabase~~ **Feito em 28/11/2026.** Para não pausar de novo, use o app pelo menos 1 vez por semana ou configure um ping.
 2. Conferir/definir os secrets da Edge Function (`B2_*`) e republicar `video-url`, `exam-start`, `exam-submit` (`--use-api`).
 3. Subir os vídeos (`scripts/upload-video.js`) e importar o conteúdo (`scripts/import-content.js`).
 4. Em Supabase Auth, configurar Site URL e Redirect URLs com o endereço publicado do Worker.
