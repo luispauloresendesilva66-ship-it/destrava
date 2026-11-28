@@ -111,7 +111,7 @@ Deno.serve(async (req) => {
       if (!response.ok) throw new Error('Could not fetch payment from Mercado Pago')
       if (payment.preapproval_id) {
         const { data: subscription, error: subscriptionError } = await db.from('subscriptions')
-          .select('id, user_id, plan, amount, currency')
+          .select('id, user_id, plan, amount, currency, status, cancel_at_period_end')
           .eq('provider_subscription_id', String(payment.preapproval_id))
           .maybeSingle()
         if (subscriptionError) throw subscriptionError
@@ -136,9 +136,21 @@ Deno.serve(async (req) => {
             metadata: { preapproval_id: String(payment.preapproval_id) },
           }, { onConflict: 'provider_payment_id' })
           if (paymentError) throw paymentError
-          if (status === 'approved') {
+          if (status === 'approved' && subscription.status === 'authorized' && !subscription.cancel_at_period_end) {
             const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
             if (planError) throw planError
+          }
+          if (status === 'rejected' && subscription.status === 'authorized') {
+            const { error: overdueError } = await db.from('subscriptions').update({ status: 'past_due' }).eq('id', subscription.id)
+            if (overdueError) throw overdueError
+          }
+          if (status === 'approved' && subscription.status === 'past_due') {
+            const { error: restoreError } = await db.from('subscriptions').update({ status: 'authorized' }).eq('id', subscription.id)
+            if (restoreError) throw restoreError
+            if (!subscription.cancel_at_period_end) {
+              const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
+              if (planError) throw planError
+            }
           }
         }
       }
