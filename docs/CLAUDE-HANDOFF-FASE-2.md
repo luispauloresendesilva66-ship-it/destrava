@@ -18,6 +18,7 @@ Continue o trabalho nesta branch. Não faça merge, deploy nem altere `main`, `r
 - `supabase/functions/mercado-pago-webhook/index.ts`: valida assinatura, busca recurso no Mercado Pago, persiste eventos idempotentes e tenta reprocessar falhas.
 - `supabase/functions/billing-account/index.ts`: consulta assinatura/histórico do usuário autenticado.
 - `supabase/functions/billing-cancel/index.ts`: cancela assinatura no provedor, preservando período de acesso registrado.
+- `supabase/functions/refund-request/index.ts` e `admin-refund-queue/index.ts`: solicitação do aluno e fila protegida de análise no admin; reembolso real ainda não automatizado.
 - `supabase/functions/admin-overview/index.ts` e `admin-set-plan/index.ts`: overview e alteração manual de plano com autorização no servidor.
 - UI inicial em `web/src/features/admin` e `web/src/features/plans`; rotas /admin e /planos.
 - CI em `.github/workflows/ci.yml`.
@@ -32,7 +33,7 @@ Continue o trabalho nesta branch. Não faça merge, deploy nem altere `main`, `r
 6. Rever política de cancelamento: `billing-cancel` solicita status cancelled ao provedor e guarda o período; ainda não há rotina agendada para revogar o plano quando o período acabar.
 7. A UI Platinum é propositalmente não contratável. Não ativar até que projetos guiados, IA e carreira existam e tenham testes.
 8. Checkout avulso de certificado/combo e reembolsos ainda não estão implementados.
-9. Admin UI ainda é inicial. Conferir se rotas e navegação correspondem às permissões; implementar pesquisa/gestão de alunos e fila de reembolso apenas após endpoints seguros.
+9. Admin UI ainda é inicial. Conferir se rotas e navegação correspondem às permissões; implementar pesquisa/gestão de alunos e aprovação/processamento de reembolso apenas após política e endpoints seguros.
 10. Conferir a última execução do GitHub Actions para o HEAD atual, não confiar apenas em workflows de commits anteriores. Rodar testes, lint e build; corrigir falhas antes de marcar como pronto.
 
 ## Bloqueios do proprietário
