@@ -59,32 +59,21 @@ Deno.serve(async (req) => {
         .eq('id', externalId)
         .maybeSingle()
       if (error) throw error
-      if (!subscription) {
-        // Allow first notification to arrive before the checkout request stores the provider ID.
-        if (!subscription) throw new Error('Subscription reference not found')
-        const { error: linkError } = await db.from('subscriptions').update({
-          provider_subscription_id: String(dataId),
-          status: resource.status === 'authorized' ? 'authorized' : resource.status === 'paused' ? 'paused' : 'pending',
-          current_period_start: resource.date_created ?? null,
-          current_period_end: resource.next_payment_date ?? null,
-          next_payment_at: resource.next_payment_date ?? null,
-          metadata: { status_detail: resource.status ?? null },
-        }).eq('id', subscription.id)
-        if (linkError) throw linkError
-      } else {
-        const mapped = resource.status === 'authorized' ? 'authorized'
-          : resource.status === 'paused' ? 'paused'
-          : resource.status === 'cancelled' ? 'cancelled'
-          : resource.status === 'expired' ? 'expired' : 'pending'
-        const { error: updateError } = await db.from('subscriptions').update({
-          status: mapped,
-          current_period_end: resource.next_payment_date ?? null,
-          next_payment_at: resource.next_payment_date ?? null,
-          cancelled_at: mapped === 'cancelled' ? new Date().toISOString() : null,
-          metadata: { status_detail: resource.status ?? null },
-        }).eq('id', subscription.id)
-        if (updateError) throw updateError
-      }
+      if (!subscription) throw new Error('Subscription reference not found')
+      const mapped = resource.status === 'authorized' ? 'authorized'
+        : resource.status === 'paused' ? 'paused'
+        : resource.status === 'cancelled' ? 'cancelled'
+        : resource.status === 'expired' ? 'expired' : 'pending'
+      const { error: updateError } = await db.from('subscriptions').update({
+        provider_subscription_id: String(dataId),
+        status: mapped,
+        current_period_start: resource.date_created ?? null,
+        current_period_end: resource.next_payment_date ?? null,
+        next_payment_at: resource.next_payment_date ?? null,
+        cancelled_at: mapped === 'cancelled' ? new Date().toISOString() : null,
+        metadata: { status_detail: resource.status ?? null },
+      }).eq('id', subscription.id)
+      if (updateError) throw updateError
       if (resource.status === 'authorized') {
         const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
         if (planError) throw planError
