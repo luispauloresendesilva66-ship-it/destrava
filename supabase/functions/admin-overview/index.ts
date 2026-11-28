@@ -12,14 +12,15 @@ Deno.serve(withAuth(async ({ userId }) => {
   if (actorError) throw new HttpError(500, 'Não foi possível validar a permissão administrativa.')
   if (!isAdminProfile(actor)) throw new HttpError(403, 'Acesso restrito à administração.')
 
-  const [students, paid, subscriptions, pendingRefunds, recentPayments] = await Promise.all([
+  const [students, paid, subscriptions, pendingRefunds, recentPayments, refundQueue] = await Promise.all([
     db.from('profiles').select('id', { count: 'exact', head: true }),
     db.from('profiles').select('id', { count: 'exact', head: true }).in('plan', ['gold', 'platinum']),
     db.from('subscriptions').select('id', { count: 'exact', head: true }).in('status', ['authorized', 'past_due']),
     db.from('refund_requests').select('id', { count: 'exact', head: true }).in('status', ['requested', 'processing']),
     db.from('payments').select('id, user_id, payment_type, status, amount, currency, created_at').order('created_at', { ascending: false }).limit(10),
+    db.from('refund_requests').select('id, user_id, payment_id, reason, status, requested_at').in('status', ['requested', 'processing', 'failed']).order('requested_at', { ascending: true }).limit(50),
   ])
-  for (const result of [students, paid, subscriptions, pendingRefunds, recentPayments]) {
+  for (const result of [students, paid, subscriptions, pendingRefunds, recentPayments, refundQueue]) {
     if (result.error) throw new HttpError(500, 'Falha ao carregar os indicadores administrativos.')
   }
   return json({
@@ -30,5 +31,6 @@ Deno.serve(withAuth(async ({ userId }) => {
       pendingRefunds: pendingRefunds.count ?? 0,
     },
     recentPayments: recentPayments.data ?? [],
+    refundQueue: refundQueue.data ?? [],
   })
 }, authClient))

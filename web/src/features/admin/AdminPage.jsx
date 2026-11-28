@@ -55,6 +55,13 @@ export default function AdminPage() {
             </table>
           </div>
         </section>
+        <section className="admin-panel">
+          <h2>Solicitações de reembolso</h2>
+          {data.refundQueue?.length ? <div className="admin-table-wrap"><table className="admin-table">
+            <thead><tr><th>Solicitado</th><th>Aluno</th><th>Pagamento</th><th>Status</th><th>Motivo</th></tr></thead>
+            <tbody>{data.refundQueue.map((item) => <tr key={item.id}><td>{date(item.requested_at)}</td><td>{item.user_id.slice(0, 8)}…</td><td>{item.payment_id.slice(0, 8)}…</td><td>{item.status}</td><td>{item.reason}</td></tr>)}</tbody>
+          </table></div> : <p className="admin-empty">Nenhuma solicitação pendente.</p>}
+        </section>
       </>}
     </section>
   )
