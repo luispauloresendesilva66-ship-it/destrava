@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseSignatureHeader, validateMercadoPagoSignature } from './mercado-pago-webhook.js'
+import { parseSignatureHeader, resolveSubscriptionStatus, validateMercadoPagoSignature } from './mercado-pago-webhook.js'
 
 async function sign(manifest, secret) {
   const encoder = new TextEncoder()
@@ -33,5 +33,25 @@ describe('Mercado Pago webhook signature', () => {
   })
   it('fails closed when required inputs are missing', async () => {
     await expect(validateMercadoPagoSignature({ xSignature: '', xRequestId: '', dataId: '', secret: '' })).resolves.toBe(false)
+  })
+})
+
+
+describe('subscription webhook lifecycle', () => {
+  it('does not reactivate a locally cancelled subscription from a delayed authorization', () => {
+    expect(resolveSubscriptionStatus('authorized', 'cancelled', true)).toBe('cancelled')
+  })
+  it('does not reactivate an expired subscription from a delayed authorization', () => {
+    expect(resolveSubscriptionStatus('authorized', 'expired', false)).toBe('expired')
+  })
+  it('preserves a scheduled cancellation when provider reports authorization', () => {
+    expect(resolveSubscriptionStatus('authorized', 'authorized', true)).toBe('cancelled')
+  })
+  it('accepts provider authorization when no cancellation exists', () => {
+    expect(resolveSubscriptionStatus('authorized', 'pending', false)).toBe('authorized')
+  })
+  it('maps provider cancellation and pause states', () => {
+    expect(resolveSubscriptionStatus('cancelled', 'authorized')).toBe('cancelled')
+    expect(resolveSubscriptionStatus('paused', 'authorized')).toBe('paused')
   })
 })

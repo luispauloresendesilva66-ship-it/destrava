@@ -1,6 +1,6 @@
 // Mercado Pago webhook receiver. It trusts only API resources fetched server-to-server.
 import { createClient } from '@supabase/supabase-js'
-import { validateMercadoPagoSignature } from '../_shared/domain/mercado-pago-webhook.js'
+import { resolveSubscriptionStatus, validateMercadoPagoSignature } from '../_shared/domain/mercado-pago-webhook.js'
 
 const env = (name) => Deno.env.get(name)
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
       if (!response.ok) throw new Error('Could not fetch subscription from Mercado Pago')
       const externalId = resource.external_reference
       const { data: subscription, error } = await db.from('subscriptions')
-        .select('id, user_id, plan, status, amount, provider_subscription_id')
+        .select('id, user_id, plan, status, amount, provider_subscription_id, current_period_end, cancel_at_period_end, cancelled_at')
         .eq('id', externalId)
         .maybeSingle()
       if (error) throw error
@@ -85,21 +85,22 @@ Deno.serve(async (req) => {
       if (expectedAmount !== reportedAmount || reportedCurrency !== 'BRL') {
         throw new Error('Subscription amount or currency does not match the stored plan')
       }
-      const mapped = resource.status === 'authorized' ? 'authorized'
-        : resource.status === 'paused' ? 'paused'
-        : resource.status === 'cancelled' ? 'cancelled'
-        : resource.status === 'expired' ? 'expired' : 'pending'
+      const mapped = resolveSubscriptionStatus(resource.status, subscription.status, subscription.cancel_at_period_end)
       const { error: updateError } = await db.from('subscriptions').update({
         provider_subscription_id: String(dataId),
         status: mapped,
         current_period_start: resource.date_created ?? null,
-        current_period_end: resource.next_payment_date ?? null,
+        // Mercado Pago can omit next_payment_date after cancellation; preserve the paid-through date.
+        current_period_end: resource.next_payment_date ?? subscription.current_period_end,
         next_payment_at: resource.next_payment_date ?? null,
-        cancelled_at: mapped === 'cancelled' ? new Date().toISOString() : null,
+        ...(mapped === 'cancelled' && !subscription.cancelled_at
+          ? { cancelled_at: new Date().toISOString() }
+          : {}),
         metadata: { status_detail: resource.status ?? null },
       }).eq('id', subscription.id)
       if (updateError) throw updateError
-      if (resource.status === 'authorized') {
+      // A delayed "authorized" notification must never undo a local cancellation/expiry.
+      if (mapped === 'authorized') {
         const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
         if (planError) throw planError
       }

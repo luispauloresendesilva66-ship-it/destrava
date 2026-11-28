@@ -36,3 +36,20 @@ export async function validateMercadoPagoSignature({
   const expected = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   return safeEqualHex(expected, parsed.signature)
 }
+
+
+/**
+ * Resolve a provider status without allowing a delayed authorization event to
+ * undo a cancellation or an already-expired subscription in our own database.
+ */
+export function resolveSubscriptionStatus(providerStatus, localStatus, cancelAtPeriodEnd = false) {
+  const mapped = providerStatus === 'authorized' ? 'authorized'
+    : providerStatus === 'paused' ? 'paused'
+    : providerStatus === 'cancelled' ? 'cancelled'
+    : providerStatus === 'expired' ? 'expired' : 'pending'
+
+  if (mapped === 'authorized' && (localStatus === 'cancelled' || localStatus === 'expired' || cancelAtPeriodEnd)) {
+    return localStatus === 'expired' ? 'expired' : 'cancelled'
+  }
+  return mapped
+}
