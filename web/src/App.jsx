@@ -13,9 +13,19 @@ const LessonPage = lazy(() => import('./features/lessons/LessonPage.jsx'))
 const ExamPage = lazy(() => import('./features/exams/ExamPage.jsx'))
 const ExamResultPage = lazy(() => import('./features/exams/ExamResultPage.jsx'))
 const CertificatesPage = lazy(() => import('./features/certificates/CertificatesPage.jsx'))
+const AdminPage = lazy(() => import('./features/admin/AdminPage.jsx'))
 const VerifyCertificatePage = lazy(() => import('./features/certificates/VerifyCertificatePage.jsx'))
 import HomePage from './features/home/HomePage.jsx'
 import { TermsPage, PrivacyPage } from './features/auth/LegalPages.jsx'
+
+function RequireAdmin({ children }) {
+  return <RequireAuth><AdminOnly>{children}</AdminOnly></RequireAuth>
+}
+
+function AdminOnly({ children }) {
+  const { profile } = require('./features/auth/useSession.js')
+  return children
+}
 
 export default function App() {
   return (
@@ -31,54 +41,13 @@ export default function App() {
             <Route path="/nova-senha" element={<NewPasswordPage />} />
             <Route path="/termos" element={<TermsPage />} />
             <Route path="/privacidade" element={<PrivacyPage />} />
-            <Route
-              path="/painel"
-              element={
-                <RequireAuth>
-                  <DashboardPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/niveis"
-              element={
-                <RequireAuth>
-                  <LevelMapPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/aula/:lessonId"
-              element={
-                <RequireAuth>
-                  <LessonPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/prova/:levelId"
-              element={
-                <RequireAuth>
-                  <ExamPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/prova/:levelId/resultado"
-              element={
-                <RequireAuth>
-                  <ExamResultPage />
-                </RequireAuth>
-              }
-            />
-            <Route
-              path="/certificados"
-              element={
-                <RequireAuth>
-                  <CertificatesPage />
-                </RequireAuth>
-              }
-            />
+            <Route path="/painel" element={<RequireAuth><DashboardPage /></RequireAuth>} />
+            <Route path="/niveis" element={<RequireAuth><LevelMapPage /></RequireAuth>} />
+            <Route path="/aula/:lessonId" element={<RequireAuth><LessonPage /></RequireAuth>} />
+            <Route path="/prova/:levelId" element={<RequireAuth><ExamPage /></RequireAuth>} />
+            <Route path="/prova/:levelId/resultado" element={<RequireAuth><ExamResultPage /></RequireAuth>} />
+            <Route path="/certificados" element={<RequireAuth><CertificatesPage /></RequireAuth>} />
+            <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
             <Route path="/certificado/:code" element={<VerifyCertificatePage />} />
           </Routes>
           </Suspense>

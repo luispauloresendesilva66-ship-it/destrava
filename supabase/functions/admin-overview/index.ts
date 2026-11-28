@@ -1,0 +1,34 @@
+// Admin-only overview. Authorization is checked against the database on every request.
+import { createClient } from '@supabase/supabase-js'
+import { HttpError, json, withAuth } from '../_shared/http.js'
+import { isAdminProfile } from '../_shared/domain/admin.js'
+
+const env = (name) => Deno.env.get(name)
+const authClient = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'))
+const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
+
+Deno.serve(withAuth(async ({ userId }) => {
+  const { data: actor, error: actorError } = await db.from('profiles').select('role').eq('id', userId).maybeSingle()
+  if (actorError) throw new HttpError(500, 'Não foi possível validar a permissão administrativa.')
+  if (!isAdminProfile(actor)) throw new HttpError(403, 'Acesso restrito à administração.')
+
+  const [students, paid, subscriptions, pendingRefunds, recentPayments] = await Promise.all([
+    db.from('profiles').select('id', { count: 'exact', head: true }),
+    db.from('profiles').select('id', { count: 'exact', head: true }).in('plan', ['gold', 'platinum']),
+    db.from('subscriptions').select('id', { count: 'exact', head: true }).in('status', ['authorized', 'past_due']),
+    db.from('refund_requests').select('id', { count: 'exact', head: true }).in('status', ['requested', 'processing']),
+    db.from('payments').select('id, user_id, payment_type, status, amount, currency, created_at').order('created_at', { ascending: false }).limit(10),
+  ])
+  for (const result of [students, paid, subscriptions, pendingRefunds, recentPayments]) {
+    if (result.error) throw new HttpError(500, 'Falha ao carregar os indicadores administrativos.')
+  }
+  return json({
+    metrics: {
+      totalStudents: students.count ?? 0,
+      paidStudents: paid.count ?? 0,
+      activeSubscriptions: subscriptions.count ?? 0,
+      pendingRefunds: pendingRefunds.count ?? 0,
+    },
+    recentPayments: recentPayments.data ?? [],
+  })
+}, authClient))
