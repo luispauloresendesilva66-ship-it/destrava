@@ -32,8 +32,8 @@ O código da Fase 1 está **íntegro**: instala, passa em todos os testes, passa
 | Migrações 0001, 0002, 0003 | aplicadas |
 | RLS | ligado nas 11 tabelas |
 | Edge Functions | `video-url` (v5), `exam-start` (v4), `exam-submit` (v4): `ACTIVE`, `verify_jwt = true` |
-| Conteúdo no banco | 5 níveis; **só o nível 1 importado** (9 aulas, 42 exercícios, 21 perguntas + respostas, `exam_configs` com 10 perguntas por prova) |
-| Nível 2 | **não importado** (`content/nivel-2.json` está pronto e válido, mas o nível ainda se chama "Nível 2" no banco) |
+| Conteúdo no banco | 5 níveis. **Níveis 1 e 2 importados** (28/11/2026): 21 aulas, 102 exercícios, 73 perguntas de prova com respostas; `exam_configs` com 10 perguntas por prova nos dois níveis |
+| Nível 2 | Importado como "Primeira Demão" (12 aulas, 60 exercícios, 52 perguntas), conferido por hash contra `content/nivel-2.json`. **Os arquivos de vídeo/legenda `N2/*.mp4` e `.vtt` ainda não foram enviados** ao storage: as aulas aparecem, mas sem vídeo. O nível 2 só abre para quem passa na prova do nível 1 com plano Gold/Platinum |
 | Dados de uso | 1 usuário (plano free, papel student), 12 tentativas de exercício, 1 de prova, 1 progresso de aula, 0 certificados |
 | Bucket `lesson-videos` (Supabase Storage) | existe, vazio. Os 9 vídeos do nível 1 estão cadastrados com chaves `N1/a01.mp4` a `N1/a09.mp4`; se estiverem no Backblaze B2, as chaves `B2_*` precisam estar nos secrets (não dá para listar secrets por aqui) |
 | Alertas de segurança do Supabase | `verify_certificate` e `update_my_name` executáveis por `anon`/`authenticated` e `exam_answers`/`exam_questions` sem policy: **intencionais** (ver migração 0001). Pendente: ativar "leaked password protection" no painel Auth |
@@ -78,6 +78,7 @@ O código da Fase 1 está **íntegro**: instala, passa em todos os testes, passa
 | 6 | Baixa | `LessonPage` gera chunk de 652 kB (carregamento sob demanda, só nessa rota) | Aceitável; otimizar depois |
 | 7 | Baixa | `supabase/config.toml` com `project_id` de scratch (só afeta o ambiente local) | Sem ação |
 | 8 | Baixa | Divergência spec x código (R2 x B2/Supabase Storage) | Documentado; o código é a fonte de verdade |
+| 10 | **Alta** | `content/nivel-2.json`: as 39 perguntas de múltipla escolha da prova tinham a resposta certa sempre na 1ª alternativa (`correctIndex: 0`) e o app não embaralha alternativas: quem marcasse sempre a 1ª passaria com 90% | **Corrigido**: alternativas embaralhadas de forma determinística e balanceada (10/10/10/9 por posição), só nas perguntas de prova; texto da resposta certa e conjunto de alternativas preservados (verificado por script). Banco e arquivo estão iguais. Os 24 exercícios de múltipla escolha do nível 2 (23 com resposta na 1ª alternativa) não foram alterados: baixo risco, pois a solução já é pública por desenho (spec) |
 | 9 | Aviso | Limite conhecido nos testes: regex com backtracking pesado ignora o timeout do QuickJS | Já documentado nos testes; risco restrito a questões práticas de prova escritas pelo admin |
 
 ## 6. Como executar e publicar

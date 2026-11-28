@@ -1728,14 +1728,14 @@
       "prompt": {
         "question": "Qual regra está escrita do jeito certo?",
         "options": [
-          "p { color: navy; }",
-          "<p> { color: navy; }",
           "p ( color = navy )",
-          "p { color navy }"
+          "p { color: navy; }",
+          "p { color navy }",
+          "<p> { color: navy; }"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -1744,14 +1744,14 @@
       "prompt": {
         "question": "Você escreveu \"cor: azul;\" no CSS. O que o navegador faz?",
         "options": [
-          "Ignora a declaração, sem mostrar nenhuma mensagem de erro",
           "Mostra uma mensagem de erro na página",
-          "Traduz para color: blue e pinta o texto",
-          "Para de mostrar a página inteira"
+          "Para de mostrar a página inteira",
+          "Ignora a declaração, sem mostrar nenhuma mensagem de erro",
+          "Traduz para color: blue e pinta o texto"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -1760,14 +1760,14 @@
       "prompt": {
         "question": "Por que é melhor colocar o CSS num arquivo separado, ligado com <link>, do que numa tag <style> em cada página?",
         "options": [
-          "Porque um arquivo só vale para todas as páginas, e mudar o visual do site inteiro fica num lugar só",
+          "Porque só o arquivo separado aceita a propriedade color",
           "Porque a tag <style> não funciona nos navegadores modernos",
           "Porque o arquivo separado deixa a página sem estrutura HTML",
-          "Porque só o arquivo separado aceita a propriedade color"
+          "Porque um arquivo só vale para todas as páginas, e mudar o visual do site inteiro fica num lugar só"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -1829,9 +1829,9 @@
         "question": "Qual seletor escolhe o elemento com id=\"contato\"?",
         "options": [
           "#contato",
+          "id.contato",
           ".contato",
-          "contato",
-          "id.contato"
+          "contato"
         ]
       },
       "answer": {
@@ -1844,14 +1844,14 @@
       "prompt": {
         "question": "Qual destas afirmações sobre classe e id está certa?",
         "options": [
+          "Um elemento só pode ter uma classe",
           "A mesma classe pode estar em vários elementos, mas cada id só pode aparecer uma vez na página",
           "O mesmo id pode estar em vários elementos, mas cada classe só pode aparecer uma vez",
-          "Um elemento só pode ter uma classe",
           "Classe e id só funcionam na tag <p>"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -1860,14 +1860,14 @@
       "prompt": {
         "question": "O que a regra nav a { color: tomato; } pinta?",
         "options": [
-          "Só os links que estão dentro da <nav>",
           "A <nav> inteira e todos os links da página",
           "Só a primeira letra a de cada <nav>",
+          "Só os links que estão dentro da <nav>",
           "Todos os links da página, menos os da <nav>"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -1876,14 +1876,14 @@
       "prompt": {
         "question": "O elemento <section id=\"contato\" class=\"caixa\"> tem duas regras: .caixa { background-color: white; } e #contato { background-color: lightyellow; }. Qual fundo ele recebe?",
         "options": [
-          "lightyellow, porque o id é mais específico que a classe",
           "white, porque a classe vem primeiro no HTML",
           "white, porque classe sempre vence id",
-          "Nenhum dos dois, porque as regras se anulam"
+          "Nenhum dos dois, porque as regras se anulam",
+          "lightyellow, porque o id é mais específico que a classe"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -1934,14 +1934,14 @@
       "prompt": {
         "question": "No rgb(r, g, b), qual é o maior número que cada cor pode receber?",
         "options": [
+          "ff",
           "255",
-          "100",
           "999",
-          "ff"
+          "100"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -1950,14 +1950,14 @@
       "prompt": {
         "question": "Qual destas declarações escreve a cor do jeito certo?",
         "options": [
-          "color: #fdf6e3;",
-          "color: fdf6e3;",
           "color: #fdf6e;",
-          "color: #fd f6e3;"
+          "color: #fd f6e3;",
+          "color: #fdf6e3;",
+          "color: fdf6e3;"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -1993,14 +1993,14 @@
       "prompt": {
         "question": "Qual destas declarações escreve a lista de fontes do jeito mais seguro?",
         "options": [
-          "font-family: \"Times New Roman\", serif;",
-          "font-family: Times New Roman serif;",
+          "font-family: serif, \"Times New Roman\";",
           "font-family: \"Times New Roman\";",
-          "font-family: serif, \"Times New Roman\";"
+          "font-family: Times New Roman serif;",
+          "font-family: \"Times New Roman\", serif;"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2025,14 +2025,14 @@
       "prompt": {
         "question": "A Ana tirou o sublinhado dos links do menu com text-decoration: none. O que ela deve fazer para os links continuarem fáceis de reconhecer?",
         "options": [
-          "Deixar outra pista, como negrito e uma cor diferente do texto, num lugar onde se espera um menu",
-          "Nada: link sem sublinhado é sempre reconhecido",
           "Tirar também o sublinhado dos links no meio dos parágrafos",
-          "Deixar os links com a mesma cor do texto"
+          "Deixar outra pista, como negrito e uma cor diferente do texto, num lugar onde se espera um menu",
+          "Deixar os links com a mesma cor do texto",
+          "Nada: link sem sublinhado é sempre reconhecido"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2068,14 +2068,14 @@
       "prompt": {
         "question": "A Ana escreveu border: 2px #264653; e a borda não apareceu. O que está faltando?",
         "options": [
-          "O estilo da borda, como solid",
-          "A cor em rgb, no lugar do código hexadecimal",
+          "Um padding maior",
           "Um border-radius",
-          "Um padding maior"
+          "O estilo da borda, como solid",
+          "A cor em rgb, no lugar do código hexadecimal"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -2084,14 +2084,14 @@
       "prompt": {
         "question": "Na declaração margin: 10px 20px 30px 40px;, qual é o espaço do lado esquerdo?",
         "options": [
-          "40px",
-          "10px",
+          "30px",
           "20px",
-          "30px"
+          "10px",
+          "40px"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2143,14 +2143,14 @@
       "prompt": {
         "question": "Qual unidade faz o texto crescer quando a pessoa aumenta o tamanho da letra nas configurações do navegador?",
         "options": [
-          "rem",
           "px",
-          "Qualquer unidade, sempre",
-          "Nenhuma: o tamanho da letra não muda"
+          "rem",
+          "Nenhuma: o tamanho da letra não muda",
+          "Qualquer unidade, sempre"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2159,14 +2159,14 @@
       "prompt": {
         "question": "Um parágrafo com width: 50% está dentro de uma seção de 600px de largura. Qual é a largura do parágrafo?",
         "options": [
-          "300px",
+          "Metade da tela inteira, seja qual for a seção",
           "50px",
-          "600px",
-          "Metade da tela inteira, seja qual for a seção"
+          "300px",
+          "600px"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -2175,14 +2175,14 @@
       "prompt": {
         "question": "Por que é melhor usar img { max-width: 100%; } do que img { width: 100%; }?",
         "options": [
-          "Porque max-width só encolhe a imagem quando ela não cabe, sem esticar as fotos pequenas",
           "Porque width não funciona em imagens",
           "Porque max-width deixa a imagem redonda",
-          "Porque max-width aumenta a imagem até a largura da tela"
+          "Porque max-width aumenta a imagem até a largura da tela",
+          "Porque max-width só encolhe a imagem quando ela não cabe, sem esticar as fotos pequenas"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2220,8 +2220,8 @@
         "options": [
           "margin: 0 auto;",
           "text-align: center;",
-          "display: inline;",
-          "padding: 0 auto;"
+          "padding: 0 auto;",
+          "display: inline;"
         ]
       },
       "answer": {
@@ -2234,14 +2234,14 @@
       "prompt": {
         "question": "A Ana colocou a { width: 200px; } num link, sem mudar o display. O que acontece?",
         "options": [
-          "Nada: o link é um elemento em linha e ignora a width",
-          "O link passa a medir 200px de largura",
           "O link vira um bloco e ocupa a linha toda",
-          "O link some da página"
+          "Nada: o link é um elemento em linha e ignora a width",
+          "O link some da página",
+          "O link passa a medir 200px de largura"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2250,14 +2250,14 @@
       "prompt": {
         "question": "Qual valor de display esconde o elemento da página, inclusive para quem usa leitor de tela?",
         "options": [
-          "none",
-          "hidden",
           "inline",
-          "block"
+          "block",
+          "none",
+          "hidden"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -2299,14 +2299,14 @@
       "prompt": {
         "question": "Uma div tem display: flex e três div dentro. O que acontece com as três div de dentro?",
         "options": [
-          "Ficam lado a lado, numa fila",
           "Continuam empilhadas, uma embaixo da outra",
           "Somem da página",
-          "Cada uma ocupa a linha toda"
+          "Cada uma ocupa a linha toda",
+          "Ficam lado a lado, numa fila"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2331,14 +2331,14 @@
       "prompt": {
         "question": "Qual é o jeito mais simples de dar 16px de espaço só entre os itens de uma caixa flexível, sem sobra nas pontas?",
         "options": [
-          "gap: 16px; na caixa mãe",
           "margin-right: 16px; em cada item",
+          "gap: 16px; na caixa mãe",
           "padding: 16px; na caixa mãe",
           "justify-content: 16px; na caixa mãe"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2380,14 +2380,14 @@
       "prompt": {
         "question": "Qual é o valor padrão de flex-wrap numa caixa flexível?",
         "options": [
-          "nowrap",
           "wrap",
-          "column",
-          "stretch"
+          "stretch",
+          "nowrap",
+          "column"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -2396,14 +2396,14 @@
       "prompt": {
         "question": "Numa caixa flexível sem flex-wrap, os itens não cabem mais na linha. O que acontece?",
         "options": [
-          "Eles encolhem para caber e, se não der mais para encolher, passam da borda da caixa",
           "Eles descem sozinhos para a linha de baixo",
           "Eles somem da página",
-          "A caixa vira uma coluna"
+          "A caixa vira uma coluna",
+          "Eles encolhem para caber e, se não der mais para encolher, passam da borda da caixa"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2413,9 +2413,9 @@
         "question": "Três cartões numa fila flexível têm textos de tamanhos diferentes, mas ficam todos da mesma altura. Por quê?",
         "options": [
           "Porque o padrão do align-items é stretch, que estica os itens para a altura da linha",
+          "Porque o min-width deixa os itens com a mesma altura",
           "Porque o gap deixa os itens com a mesma altura",
-          "Porque o flex-wrap: wrap deixa os itens com a mesma altura",
-          "Porque o min-width deixa os itens com a mesma altura"
+          "Porque o flex-wrap: wrap deixa os itens com a mesma altura"
         ]
       },
       "answer": {
@@ -2467,14 +2467,14 @@
       "prompt": {
         "question": "O que quer dizer width=device-width na meta viewport?",
         "options": [
+          "Que a página começa com zoom",
           "Que a largura da página é a largura da tela do aparelho",
           "Que a página tem sempre 768px de largura",
-          "Que as imagens ocupam a largura toda da página",
-          "Que a página começa com zoom"
+          "Que as imagens ocupam a largura toda da página"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2483,14 +2483,14 @@
       "prompt": {
         "question": "Pensando primeiro no celular, onde fica o CSS das telas maiores?",
         "options": [
-          "Dentro de um @media (min-width: ...), no fim do arquivo, só com o que muda",
-          "Nas regras normais, e o CSS do celular fica dentro do @media",
+          "Não precisa de CSS para telas maiores: o navegador ajusta sozinho",
           "Num atributo style=\"\" em cada tag",
-          "Não precisa de CSS para telas maiores: o navegador ajusta sozinho"
+          "Dentro de um @media (min-width: ...), no fim do arquivo, só com o que muda",
+          "Nas regras normais, e o CSS do celular fica dentro do @media"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -2499,14 +2499,14 @@
       "prompt": {
         "question": "Uma caixa tem width: 900px e passa da borda da tela no celular. Qual troca resolve, sem estragar o computador?",
         "options": [
-          "max-width: 900px, para ela poder encolher",
+          "height: 900px",
           "min-width: 900px",
           "width: 1000px",
-          "height: 900px"
+          "max-width: 900px, para ela poder encolher"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2548,8 +2548,8 @@
         "options": [
           "Na regra normal, como nav a { transition: background-color 0.3s ease; }",
           "Só na regra nav a:hover",
-          "Num @media (min-width: 768px)",
-          "Na regra body"
+          "Na regra body",
+          "Num @media (min-width: 768px)"
         ]
       },
       "answer": {
@@ -2562,14 +2562,14 @@
       "prompt": {
         "question": "Por que não esconder um link importante que só aparece no :hover?",
         "options": [
-          "Porque no celular não existe passar o mouse por cima, e quem usa o teclado também não passa",
-          "Porque o :hover só funciona em títulos",
           "Porque o :hover deixa a página mais lenta",
-          "Porque o navegador não aceita :hover em links"
+          "Porque no celular não existe passar o mouse por cima, e quem usa o teclado também não passa",
+          "Porque o navegador não aceita :hover em links",
+          "Porque o :hover só funciona em títulos"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2578,14 +2578,14 @@
       "prompt": {
         "question": "O que faz transform: translateY(-4px) num cartão?",
         "options": [
-          "Move o cartão 4px para cima, sem empurrar os vizinhos",
+          "Gira o cartão 4 graus",
           "Move o cartão 4px para baixo",
-          "Deixa o cartão 4px mais largo",
-          "Gira o cartão 4 graus"
+          "Move o cartão 4px para cima, sem empurrar os vizinhos",
+          "Deixa o cartão 4px mais largo"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
@@ -2627,14 +2627,14 @@
       "prompt": {
         "question": "No projeto final, quantas fontes, no máximo, a aula recomenda usar numa página pessoal?",
         "options": [
-          "Duas: uma para os títulos e outra para o texto",
           "Uma diferente para cada seção",
+          "Nenhuma: só a fonte padrão do navegador funciona",
           "Cinco, para a página ter variedade",
-          "Nenhuma: só a fonte padrão do navegador funciona"
+          "Duas: uma para os títulos e outra para o texto"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 3
       }
     },
     {
@@ -2644,9 +2644,9 @@
         "question": "A Ana pensou em usar um cinza bem claro no texto dos parágrafos, sobre o fundo creme. Qual item da checklist de revisão mostra que isso é um problema?",
         "options": [
           "O contraste: o texto precisa se destacar bem do fundo para dar para ler",
-          "O foco visível",
+          "O CSS sem erro",
           "A rolagem para o lado",
-          "O CSS sem erro"
+          "O foco visível"
         ]
       },
       "answer": {
@@ -2659,14 +2659,14 @@
       "prompt": {
         "question": "Depois de revisar a página com estilo, como você guarda a versão 2 do seu site neste nível?",
         "options": [
-          "Salva os arquivos e copia a pasta inteira com um nome como meu-site-v2, sem apagar a meu-site-v1",
           "Apaga a pasta meu-site-v1, porque ela ficou velha",
+          "Salva os arquivos e copia a pasta inteira com um nome como meu-site-v2, sem apagar a meu-site-v1",
           "Muda o nome do estilo.css para estilo-v2.css",
           "Não precisa fazer nada: o navegador guarda as versões sozinho"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 1
       }
     },
     {
@@ -2675,14 +2675,14 @@
       "prompt": {
         "question": "O que a declaração border-collapse: collapse; faz numa tabela com bordas nas células?",
         "options": [
-          "Junta as bordas vizinhas das células numa linha só",
           "Esconde a tabela da página",
           "Deixa a tabela com a largura da tela",
+          "Junta as bordas vizinhas das células numa linha só",
           "Arredonda os cantos das células"
         ]
       },
       "answer": {
-        "correctIndex": 0
+        "correctIndex": 2
       }
     },
     {
