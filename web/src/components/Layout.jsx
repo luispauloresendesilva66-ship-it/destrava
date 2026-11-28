@@ -22,6 +22,7 @@ export default function Layout({ children }) {
               <NavLink to="/painel">Painel</NavLink>
               <NavLink to="/niveis">Níveis</NavLink>
               <NavLink to="/certificados">Certificados</NavLink>
+              <NavLink to="/planos">Planos</NavLink>
               {profile?.role === 'admin' && <NavLink to="/admin">Administração</NavLink>}
             </>
           ) : <NavLink to="/" end>Início</NavLink>}

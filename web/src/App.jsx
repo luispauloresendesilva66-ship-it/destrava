@@ -14,6 +14,7 @@ const ExamPage = lazy(() => import('./features/exams/ExamPage.jsx'))
 const ExamResultPage = lazy(() => import('./features/exams/ExamResultPage.jsx'))
 const CertificatesPage = lazy(() => import('./features/certificates/CertificatesPage.jsx'))
 const AdminPage = lazy(() => import('./features/admin/AdminPage.jsx'))
+const PlansPage = lazy(() => import('./features/plans/PlansPage.jsx'))
 const VerifyCertificatePage = lazy(() => import('./features/certificates/VerifyCertificatePage.jsx'))
 import HomePage from './features/home/HomePage.jsx'
 import { TermsPage, PrivacyPage } from './features/auth/LegalPages.jsx'
@@ -39,6 +40,7 @@ export default function App() {
               <Route path="/prova/:levelId/resultado" element={<RequireAuth><ExamResultPage /></RequireAuth>} />
               <Route path="/certificados" element={<RequireAuth><CertificatesPage /></RequireAuth>} />
               <Route path="/admin" element={<RequireAuth><AdminPage /></RequireAuth>} />
+              <Route path="/planos" element={<RequireAuth><PlansPage /></RequireAuth>} />
               <Route path="/certificado/:code" element={<VerifyCertificatePage />} />
             </Routes>
           </Suspense>

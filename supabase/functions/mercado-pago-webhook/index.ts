@@ -55,11 +55,11 @@ Deno.serve(async (req) => {
       if (!response.ok) throw new Error('Could not fetch subscription from Mercado Pago')
       const externalId = resource.external_reference
       const { data: subscription, error } = await db.from('subscriptions')
-        .select('id, user_id, plan, status, amount')
+        .select('id, user_id, plan, status, amount, provider_subscription_id')
         .eq('id', externalId)
         .maybeSingle()
       if (error) throw error
-      if (!subscription || subscription.provider_subscription_id !== String(dataId)) {
+      if (!subscription) {
         // Allow first notification to arrive before the checkout request stores the provider ID.
         if (!subscription) throw new Error('Subscription reference not found')
         const { error: linkError } = await db.from('subscriptions').update({
@@ -74,7 +74,8 @@ Deno.serve(async (req) => {
       } else {
         const mapped = resource.status === 'authorized' ? 'authorized'
           : resource.status === 'paused' ? 'paused'
-          : resource.status === 'cancelled' ? 'cancelled' : 'pending'
+          : resource.status === 'cancelled' ? 'cancelled'
+          : resource.status === 'expired' ? 'expired' : 'pending'
         const { error: updateError } = await db.from('subscriptions').update({
           status: mapped,
           current_period_end: resource.next_payment_date ?? null,
@@ -101,6 +102,9 @@ Deno.serve(async (req) => {
           .maybeSingle()
         if (subscriptionError) throw subscriptionError
         if (subscription) {
+          if (Number(payment.transaction_amount) !== Number(subscription.amount) || (payment.currency_id ?? 'BRL') !== subscription.currency) {
+            throw new Error('Payment amount or currency does not match the stored subscription')
+          }
           const status = ['approved', 'rejected', 'cancelled', 'refunded', 'charged_back', 'in_process'].includes(payment.status)
             ? payment.status : 'pending'
           const { error: paymentError } = await db.from('payments').upsert({
