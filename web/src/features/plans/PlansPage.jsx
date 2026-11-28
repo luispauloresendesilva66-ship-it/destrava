@@ -3,8 +3,8 @@ import { supabase } from '../../lib/supabase.js'
 import './plans.css'
 
 const PLANS = [
-  { key: 'gold_monthly', name: 'Gold', price: 'R$ 39,99', description: 'Acesso aos níveis e recursos Gold', features: ['Trilha de aprendizagem completa disponível no plano', 'Provas e certificados conforme regras do curso', 'Evolução do seu progresso'] },
-  { key: 'platinum_monthly', name: 'Platinum', price: 'R$ 49,99', description: 'Tudo do Gold e recursos avançados', features: ['Todos os benefícios Gold', 'Projetos guiados e trilha de carreira', 'Recursos de correção avançada quando liberados'] },
+  { key: 'gold_monthly', name: 'Gold', price: 'R$ 39,99', description: 'Acesso aos conteúdos Gold já publicados', features: ['Trilha de aprendizagem completa disponível no plano', 'Provas e certificados conforme regras do curso', 'Evolução do seu progresso'] },
+  { key: 'platinum_monthly', name: 'Platinum', price: 'R$ 49,99', description: 'Recursos avançados em desenvolvimento', features: ['Projetos guiados', 'Correção assistida por IA', 'Trilha de carreira'], unavailable: true },
 ]
 
 export default function PlansPage() {
@@ -27,7 +27,7 @@ export default function PlansPage() {
     <section className="plans-page">
       <span className="plans-page__eyebrow">Planos Destrava</span>
       <h1>Escolha como quer evoluir</h1>
-      <p className="plans-page__intro">Assinaturas mensais processadas com segurança pelo Mercado Pago.</p>
+      <p className="plans-page__intro">Gold já pode iniciar o checkout quando as credenciais estiverem configuradas. Platinum será liberado quando seus recursos estiverem prontos.</p>
       <div className="plans-grid">
         {PLANS.map((plan) => (
           <article className="plans-card" key={plan.key}>
@@ -35,8 +35,8 @@ export default function PlansPage() {
             <p>{plan.description}</p>
             <div className="plans-price">{plan.price}<span>/mês</span></div>
             <ul>{plan.features.map((feature) => <li key={feature}>{feature}</li>)}</ul>
-            <button type="button" onClick={() => subscribe(plan.key)} disabled={Boolean(loading)}>
-              {loading === plan.key ? 'Preparando checkout…' : `Assinar ${plan.name}`}
+            <button type="button" onClick={() => subscribe(plan.key)} disabled={Boolean(loading) || plan.unavailable}>
+              {plan.unavailable ? 'Em desenvolvimento' : loading === plan.key ? 'Preparando checkout…' : `Assinar ${plan.name}`}
             </button>
           </article>
         ))}

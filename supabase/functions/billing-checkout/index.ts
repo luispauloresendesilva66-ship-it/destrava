@@ -14,7 +14,7 @@ Deno.serve(withAuth(async ({ req, userId }) => {
   const body = await req.json().catch(() => null)
   const productKey = body?.productKey
   const item = getCatalogItem(productKey)
-  if (!item || item.billingMode !== 'recurring') {
+  if (!item || item.billingMode !== 'recurring' || item.available === false) {
     throw new HttpError(400, 'Plano inválido ou modalidade ainda indisponível.')
   }
 
