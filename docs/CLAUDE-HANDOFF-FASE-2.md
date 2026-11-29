@@ -53,3 +53,12 @@ Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibiliza
 - Não alterar main, recuperacao ou a versão publicada.
 - Não ativar Platinum, certificados ou combos antes dos recursos e fluxos estarem implementados.
 - Não afirmar que pagamentos estão prontos para produção sem homologação real.
+
+## Atualização de revisão — 28/11/2026
+- Correção em `billing-cancel`: preserva a data de fim do período já conhecido; se ausente, usa a próxima data informada pelo Mercado Pago; como fallback, calcula um mês-calendário a partir do último pagamento aprovado; sem pagamento aprovado, encerra o acesso imediatamente.
+- A resolução de período foi extraída para `_shared/domain/subscription-period.js` e coberta por testes para mês curto, ano bissexto, fallback e ausência de pagamento.
+- Correção em `admin-refund-process`: valida a presença do token antes de reservar a solicitação para aprovação. Rejeição administrativa continua disponível sem token.
+- Migration 0008 atualizada: um pagamento recorrente aprovado que chegue depois do cancelamento mantém o estado cancelado, mas preserva o mês efetivamente pago e registra auditoria.
+- Painel admin agora exibe as 20 ações administrativas mais recentes.
+- CI executou com sucesso no commit `39b35d91d983a738d2c9249ff4ef5c6222e59fce` (testes de domínio, Deno check, lint e build). A migration 0008 e as mudanças do painel posteriores precisam da execução correspondente no HEAD atual antes de serem declaradas validadas.
+- Nenhuma migration foi aplicada; nenhuma Edge Function foi publicada; nenhum deploy ou merge foi realizado.
