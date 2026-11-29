@@ -70,4 +70,4 @@ Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibiliza
 - Painel admin agora lista também as 20 assinaturas recentes, além dos pagamentos, reembolsos e auditoria.
 - Diretório de alunos com paginação, busca e alteração administrativa de plano. O endpoint lista somente perfis `student`; contas administrativas não entram nos indicadores.
 - Platinum continua indisponível: bloqueado no formulário, na validação de domínio e na RPC SQL de alteração manual de plano.
-- Atenção ao CI: run #137 falhou porque o teste ainda esperava que Platinum fosse aceito, embora a regra tenha sido restringida. O teste foi corrigido no commit `a3ce9d05ad7d910c26400a918de8cea4f9fb9557`; ainda falta observar uma execução verde no HEAD atual. Run #129, anterior à restrição de Platinum, passou com testes, Deno check, lint e build.
+- CI atualizado: run #144 concluiu com sucesso no commit `5afed179fcb72bb0f038e27a7de73e043bda00d2`, incluindo testes de domínio, Deno check de todas as Edge Functions, lint e build. A falha anterior do run #137 era uma expectativa de teste desatualizada sobre Platinum e foi corrigida antes do run #144.
