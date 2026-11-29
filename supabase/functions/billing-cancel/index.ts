@@ -39,10 +39,10 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
   const response = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(subscription.provider_subscription_id)}`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ status: 'cancelled' }),
+    body: JSON.stringify({ status: 'canceled' }),
   })
   const result = await response.json().catch(() => null)
-  if (!response.ok || result?.status !== 'cancelled') {
+  if (!response.ok || !['canceled', 'cancelled'].includes(result?.status)) {
     console.error('Mercado Pago cancellation failed', response.status, result?.message)
     throw new HttpError(502, 'O Mercado Pago não confirmou o cancelamento.')
   }
