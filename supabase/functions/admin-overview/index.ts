@@ -13,8 +13,8 @@ Deno.serve(withAuth(async ({ userId }: { userId: string }) => {
   if (!isAdminProfile(actor)) throw new HttpError(403, 'Acesso restrito à administração.')
 
   const [students, paid, subscriptions, pendingRefunds, recentPayments, refundQueue, recentAudit] = await Promise.all([
-    db.from('profiles').select('id', { count: 'exact', head: true }),
-    db.from('profiles').select('id', { count: 'exact', head: true }).in('plan', ['gold', 'platinum']),
+    db.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student'),
+    db.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'student').in('plan', ['gold', 'platinum']),
     db.from('subscriptions').select('id', { count: 'exact', head: true }).in('status', ['authorized', 'past_due']),
     db.from('refund_requests').select('id', { count: 'exact', head: true }).in('status', ['requested', 'processing']),
     db.from('payments').select('id, user_id, payment_type, status, amount, currency, created_at').order('created_at', { ascending: false }).limit(10),
