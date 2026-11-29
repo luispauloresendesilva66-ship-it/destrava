@@ -18,24 +18,33 @@ describe('Mercado Pago webhook signature', () => {
   })
   it('accepts the expected canonical HMAC manifest', async () => {
     const secret = 'local-test-secret'
-    const signature = await sign('id:12345;request-id:req-abc;ts:1704908010;', secret)
+    const timestamp = String(Math.floor(Date.now() / 1000))
+    const signature = await sign(`id:12345;request-id:req-abc;ts:${timestamp};`, secret)
     await expect(validateMercadoPagoSignature({
-      xSignature: `ts=1704908010,v1=${signature}`, xRequestId: 'req-abc', dataId: '12345', secret,
+      xSignature: `ts=${timestamp},v1=${signature}`, xRequestId: 'req-abc', dataId: '12345', secret,
     })).resolves.toBe(true)
   })
   it('rejects changed IDs, request IDs and secrets', async () => {
     const secret = 'local-test-secret'
-    const signature = await sign('id:12345;request-id:req-abc;ts:1704908010;', secret)
-    const args = { xSignature: `ts=1704908010,v1=${signature}`, xRequestId: 'req-abc', dataId: '12345', secret }
+    const timestamp = String(Math.floor(Date.now() / 1000))
+    const signature = await sign(`id:12345;request-id:req-abc;ts:${timestamp};`, secret)
+    const args = { xSignature: `ts=${timestamp},v1=${signature}`, xRequestId: 'req-abc', dataId: '12345', secret }
     await expect(validateMercadoPagoSignature({ ...args, dataId: '999' })).resolves.toBe(false)
     await expect(validateMercadoPagoSignature({ ...args, xRequestId: 'other' })).resolves.toBe(false)
     await expect(validateMercadoPagoSignature({ ...args, secret: 'wrong' })).resolves.toBe(false)
+  })
+  it('rejects signatures outside the five-minute replay window', async () => {
+    const secret = 'local-test-secret'
+    const timestamp = String(Math.floor(Date.now() / 1000) - 601)
+    const signature = await sign(`id:12345;request-id:req-abc;ts:${timestamp};`, secret)
+    await expect(validateMercadoPagoSignature({
+      xSignature: `ts=${timestamp},v1=${signature}`, xRequestId: 'req-abc', dataId: '12345', secret,
+    })).resolves.toBe(false)
   })
   it('fails closed when required inputs are missing', async () => {
     await expect(validateMercadoPagoSignature({ xSignature: '', xRequestId: '', dataId: '', secret: '' })).resolves.toBe(false)
   })
 })
-
 
 describe('subscription webhook lifecycle', () => {
   it('does not reactivate a locally cancelled subscription from a delayed authorization', () => {

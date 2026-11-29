@@ -33,37 +33,15 @@ Deno.serve(async (req: Request) => {
   if (!dataId || !topic) return respond(400)
 
   const eventId = body?.id !== undefined ? String(body.id) : `${topic}:${dataId}:${req.headers.get('x-signature')}`
-  let event
-  const { data: insertedEvent, error: eventError } = await db.from('payment_webhook_events').insert({
-    provider: 'mercadopago',
-    provider_event_id: eventId,
-    event_type: String(topic),
-    resource_id: String(dataId),
-    payload: body ?? {},
-    processing_status: 'processing',
-    attempts: 1,
-  }).select('id').maybeSingle()
-
-  if (eventError?.code === '23505') {
-    const { data: previous, error: previousError } = await db.from('payment_webhook_events')
-      .select('id, processing_status, attempts')
-      .eq('provider', 'mercadopago')
-      .eq('provider_event_id', eventId)
-      .maybeSingle()
-    if (previousError || !previous) return fail('Could not retrieve existing webhook event')
-    if (previous.processing_status === 'processed' || previous.processing_status === 'ignored') return respond(200)
-    const { error: retryError } = await db.from('payment_webhook_events').update({
-      processing_status: 'processing',
-      attempts: (previous.attempts ?? 0) + 1,
-      last_error: null,
-    }).eq('id', previous.id)
-    if (retryError) return fail('Could not restart failed webhook event')
-    event = { id: previous.id }
-  } else if (eventError || !insertedEvent) {
-    return fail('Could not persist Mercado Pago webhook event')
-  } else {
-    event = insertedEvent
-  }
+  const { data: claim, error: claimError } = await db.rpc('claim_payment_webhook_event', {
+    p_provider_event_id: eventId,
+    p_event_type: String(topic),
+    p_resource_id: String(dataId),
+    p_payload: body ?? {},
+  })
+  if (claimError || !claim) return fail('Could not claim Mercado Pago webhook event')
+  if (!claim.claimed) return respond(200)
+  const event = { id: claim.event_id }
 
   try {
     if (topic === 'subscription_preapproval') {
@@ -86,24 +64,17 @@ Deno.serve(async (req: Request) => {
         throw new Error('Subscription amount or currency does not match the stored plan')
       }
       const mapped = resolveSubscriptionStatus(resource.status, subscription.status, subscription.cancel_at_period_end)
-      const { error: updateError } = await db.from('subscriptions').update({
-        provider_subscription_id: String(dataId),
-        status: mapped,
-        current_period_start: resource.date_created ?? null,
-        // Mercado Pago can omit next_payment_date after cancellation; preserve the paid-through date.
-        current_period_end: resource.next_payment_date ?? subscription.current_period_end,
-        next_payment_at: resource.next_payment_date ?? null,
-        ...(mapped === 'cancelled' && !subscription.cancelled_at
-          ? { cancelled_at: new Date().toISOString() }
-          : {}),
-        metadata: { status_detail: resource.status ?? null },
-      }).eq('id', subscription.id)
-      if (updateError) throw updateError
-      // A delayed "authorized" notification must never undo a local cancellation/expiry.
-      if (mapped === 'authorized') {
-        const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
-        if (planError) throw planError
-      }
+      const { error: syncError } = await db.rpc('sync_subscription_from_provider', {
+        p_subscription_id: subscription.id,
+        p_provider_subscription_id: String(dataId),
+        p_status: mapped,
+        p_period_start: resource.date_created ?? null,
+        // Mercado Pago may omit next_payment_date after cancellation; SQL preserves the paid-through date.
+        p_period_end: resource.next_payment_date ?? null,
+        p_next_payment_at: resource.next_payment_date ?? null,
+        p_status_detail: resource.status ?? null,
+      })
+      if (syncError) throw syncError
     } else if (topic === 'payment') {
       const response = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(dataId)}`, {
         headers: { Authorization: `Bearer ${token}` },
@@ -160,6 +131,7 @@ Deno.serve(async (req: Request) => {
     const { error: doneError } = await db.from('payment_webhook_events').update({
       processing_status: 'processed',
       processed_at: new Date().toISOString(),
+      processing_started_at: null,
       last_error: null,
     }).eq('id', event.id)
     if (doneError) throw doneError
@@ -168,6 +140,7 @@ Deno.serve(async (req: Request) => {
     const message = error instanceof Error ? error.message : String(error ?? 'processing_error')
     await db.from('payment_webhook_events').update({
       processing_status: 'failed',
+      processing_started_at: null,
       last_error: message.slice(0, 500),
     }).eq('id', event.id)
     return fail(message || 'Webhook processing failed')

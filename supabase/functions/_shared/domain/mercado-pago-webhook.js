@@ -27,6 +27,10 @@ export async function validateMercadoPagoSignature({
 }) {
   const parsed = parseSignatureHeader(xSignature)
   if (!parsed || !xRequestId || !dataId || !secret || !cryptoProvider?.subtle) return false
+  // Mercado Pago timestamps are Unix seconds. Reject stale/future signatures to limit replay.
+  const timestamp = Number(parsed.timestamp)
+  const nowSeconds = Math.floor(Date.now() / 1000)
+  if (!Number.isSafeInteger(timestamp) || Math.abs(nowSeconds - timestamp) > 5 * 60) return false
   const manifest = `id:${String(dataId).toLowerCase()};request-id:${xRequestId};ts:${parsed.timestamp};`
   const encoder = new TextEncoder()
   const key = await cryptoProvider.subtle.importKey(
