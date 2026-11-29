@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { HttpError, json, withAuth } from '../_shared/http.js'
-const env = (name) => Deno.env.get(name)
+const env = (name: string): string => Deno.env.get(name) ?? ''
 const authClient = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'))
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
-Deno.serve(withAuth(async ({ req, userId }) => {
+Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) => {
   const token = env('MERCADOPAGO_ACCESS_TOKEN')
   if (!token) throw new HttpError(503, 'Cancelamento ainda não está configurado.')
   const body = await req.json().catch(() => null)

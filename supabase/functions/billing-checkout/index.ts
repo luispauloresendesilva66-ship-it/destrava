@@ -3,11 +3,11 @@ import { createClient } from '@supabase/supabase-js'
 import { HttpError, json, withAuth } from '../_shared/http.js'
 import { getCatalogItem } from '../_shared/domain/billing-catalog.js'
 
-const env = (name) => Deno.env.get(name)
+const env = (name: string): string => Deno.env.get(name) ?? ''
 const authClient = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'))
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
 
-Deno.serve(withAuth(async ({ req, userId }) => {
+Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) => {
   const token = env('MERCADOPAGO_ACCESS_TOKEN')
   const baseUrl = env('APP_BASE_URL')
   if (!token || !baseUrl) throw new HttpError(503, 'Pagamentos ainda não estão configurados.')
