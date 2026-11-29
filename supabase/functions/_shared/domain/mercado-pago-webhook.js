@@ -49,7 +49,7 @@ export async function validateMercadoPagoSignature({
 export function resolveSubscriptionStatus(providerStatus, localStatus, cancelAtPeriodEnd = false) {
   const mapped = providerStatus === 'authorized' ? 'authorized'
     : providerStatus === 'paused' ? 'paused'
-    : providerStatus === 'cancelled' ? 'cancelled'
+    : ['canceled', 'cancelled'].includes(providerStatus) ? 'cancelled'
     : providerStatus === 'expired' ? 'expired' : 'pending'
 
   if (mapped === 'authorized' && (localStatus === 'cancelled' || localStatus === 'expired' || cancelAtPeriodEnd)) {
