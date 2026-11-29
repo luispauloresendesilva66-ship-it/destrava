@@ -1,10 +1,10 @@
 import { createClient } from '@supabase/supabase-js'
 import { HttpError, json, withAuth } from '../_shared/http.js'
-const env = (name) => Deno.env.get(name)
+const env = (name: string): string => Deno.env.get(name) ?? ''
 const authClient = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'))
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-Deno.serve(withAuth(async ({ req, userId }) => {
+Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) => {
   const body = await req.json().catch(() => null)
   const paymentId = typeof body?.paymentId === 'string' ? body.paymentId : ''
   const reason = typeof body?.reason === 'string' ? body.reason.trim() : ''
