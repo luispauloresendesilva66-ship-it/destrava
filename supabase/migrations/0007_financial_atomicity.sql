@@ -253,11 +253,15 @@ begin
        limit 1;
       if v_latest_payment_status = 'approved' then
         v_status := 'authorized';
-      elsif v_latest_payment_status = 'rejected' then
+      elsif v_latest_payment_status in ('refunded', 'charged_back') then
+        v_status := 'expired';
+      elsif v_latest_payment_status = 'rejected'
+         or v_subscription.status in ('authorized', 'past_due') then
+        -- Existing paid access enters the configured grace period if the latest renewal is not approved.
         v_status := 'past_due';
       else
-        -- A preapproval being authorized is not itself proof that a charge was paid.
-        v_status := case when v_subscription.status = 'past_due' then 'past_due' else 'pending' end;
+        -- A preapproval being authorized is not itself proof that the first charge was paid.
+        v_status := 'pending';
       end if;
     end if;
   end if;
