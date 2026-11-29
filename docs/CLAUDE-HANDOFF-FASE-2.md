@@ -62,3 +62,5 @@ Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibiliza
 - Painel admin agora exibe as 20 ações administrativas mais recentes.
 - CI executou com sucesso no commit `39b35d91d983a738d2c9249ff4ef5c6222e59fce` (testes de domínio, Deno check, lint e build). A migration 0008 e as mudanças do painel posteriores precisam da execução correspondente no HEAD atual antes de serem declaradas validadas.
 - Nenhuma migration foi aplicada; nenhuma Edge Function foi publicada; nenhum deploy ou merge foi realizado.
+- Ajuste da integração com o Mercado Pago: o cancelamento envia `status: "canceled"` conforme a documentação oficial; a normalização aceita tanto `canceled` quanto `cancelled` nas respostas/webhooks e converte para o status interno `cancelled`. Teste de domínio cobre as duas variantes.
+- Painel administrativo ampliado com as 20 ações mais recentes da trilha de auditoria.
