@@ -1,6 +1,7 @@
 // Mercado Pago webhook receiver. It trusts only API resources fetched server-to-server.
 import { createClient } from '@supabase/supabase-js'
 import { resolveSubscriptionStatus, validateMercadoPagoSignature } from '../_shared/domain/mercado-pago-webhook.js'
+import { resolveCancellationAccessUntil } from '../_shared/domain/subscription-period.js'
 
 const env = (name: string): string => Deno.env.get(name) ?? ''
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
@@ -64,13 +65,33 @@ Deno.serve(async (req: Request) => {
         throw new Error('Subscription amount or currency does not match the stored plan')
       }
       const mapped = resolveSubscriptionStatus(resource.status, subscription.status, subscription.cancel_at_period_end)
+      let periodEnd = resource.next_payment_date ?? null
+      if (mapped === 'cancelled') {
+        let latestApprovedAt: string | null = null
+        if (!subscription.current_period_end && !periodEnd) {
+          const { data: latestPayment, error: paymentError } = await db.from('payments')
+            .select('approved_at')
+            .eq('subscription_id', subscription.id)
+            .eq('status', 'approved')
+            .not('approved_at', 'is', null)
+            .order('approved_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+          if (paymentError) throw paymentError
+          latestApprovedAt = latestPayment?.approved_at ?? null
+        }
+        periodEnd = resolveCancellationAccessUntil({
+          currentPeriodEnd: subscription.current_period_end,
+          providerNextPaymentDate: resource.next_payment_date,
+          latestApprovedAt,
+        })
+      }
       const { error: syncError } = await db.rpc('sync_subscription_from_provider', {
         p_subscription_id: subscription.id,
         p_provider_subscription_id: String(dataId),
         p_status: mapped,
         p_period_start: resource.date_created ?? null,
-        // Mercado Pago may omit next_payment_date after cancellation; SQL preserves the paid-through date.
-        p_period_end: resource.next_payment_date ?? null,
+        p_period_end: periodEnd,
         p_next_payment_at: resource.next_payment_date ?? null,
         p_status_detail: resource.status ?? null,
       })
@@ -83,7 +104,7 @@ Deno.serve(async (req: Request) => {
       if (!response.ok) throw new Error('Could not fetch payment from Mercado Pago')
       if (payment.preapproval_id) {
         const { data: matchedSubscription, error: subscriptionError } = await db.from('subscriptions')
-          .select('id, user_id, plan, amount, currency, status, cancel_at_period_end')
+          .select('id, user_id, plan, amount, currency, status, current_period_end, cancel_at_period_end')
           .eq('provider_subscription_id', String(payment.preapproval_id))
           .maybeSingle()
         if (subscriptionError) throw subscriptionError
@@ -106,12 +127,19 @@ Deno.serve(async (req: Request) => {
           if (!recovered) throw new Error('Subscription reference not found for recurring payment')
           subscription = recovered
           const mapped = resolveSubscriptionStatus(preapproval.status, subscription.status, subscription.cancel_at_period_end)
+          const periodEnd = mapped === 'cancelled'
+            ? resolveCancellationAccessUntil({
+              currentPeriodEnd: subscription.current_period_end,
+              providerNextPaymentDate: preapproval.next_payment_date,
+              latestApprovedAt: payment.date_approved ?? null,
+            })
+            : preapproval.next_payment_date ?? null
           const { error: syncError } = await db.rpc('sync_subscription_from_provider', {
             p_subscription_id: subscription.id,
             p_provider_subscription_id: String(payment.preapproval_id),
             p_status: mapped,
             p_period_start: preapproval.date_created ?? null,
-            p_period_end: preapproval.next_payment_date ?? null,
+            p_period_end: periodEnd,
             p_next_payment_at: preapproval.next_payment_date ?? null,
             p_status_detail: preapproval.status ?? null,
           })
