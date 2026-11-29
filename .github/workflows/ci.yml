@@ -28,6 +28,25 @@ jobs:
         run: npm ci
       - name: Run backend domain tests
         run: npm test
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check --config supabase/functions/deno.json \
+            supabase/functions/video-url/index.ts \
+            supabase/functions/exam-start/index.ts \
+            supabase/functions/exam-submit/index.ts \
+            supabase/functions/billing-checkout/index.ts \
+            supabase/functions/billing-account/index.ts \
+            supabase/functions/billing-cancel/index.ts \
+            supabase/functions/mercado-pago-webhook/index.ts \
+            supabase/functions/refund-request/index.ts \
+            supabase/functions/admin-overview/index.ts \
+            supabase/functions/admin-refund-queue/index.ts \
+            supabase/functions/admin-refund-process/index.ts \
+            supabase/functions/admin-set-plan/index.ts
       - name: Lint frontend
         run: npm --workspace web run lint
       - name: Build frontend

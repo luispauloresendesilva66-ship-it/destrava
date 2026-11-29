@@ -430,3 +430,51 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = true
 import_map = "./functions/deno.json"
+
+
+# Phase 2 billing/admin functions.
+# Authenticated endpoints keep gateway JWT verification enabled; webhook uses Mercado Pago HMAC.
+[functions.billing-checkout]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.billing-account]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.billing-cancel]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.refund-request]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.admin-overview]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.admin-refund-queue]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.admin-refund-process]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.admin-set-plan]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.mercado-pago-webhook]
+enabled = true
+verify_jwt = false
+import_map = "./functions/deno.json"

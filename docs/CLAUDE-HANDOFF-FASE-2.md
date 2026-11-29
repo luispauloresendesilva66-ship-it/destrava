@@ -7,7 +7,7 @@ PR: https://github.com/luispauloresendesilva66-ship-it/destrava/pull/1
 Branch base do PR: `recuperacao`
 
 ## Estado confirmado
-- HEAD auditado antes desta atualização: `89681190031c3f6ad0faf088bf42140bd64c99f7`; novos commits podem existir depois deste registro.
+- HEAD atualizado nesta revisão: o commit mais recente deve ser consultado na branch `fase-2-comercial-admin`; esta documentação acompanha a configuração de funções e o type-check.
 - A branch de trabalho está 28 commits à frente de `recuperacao`, sem commits atrás, e o PR continua aberto em modo draft.
 - No HEAD anterior, GitHub Actions concluiu testes de domínio, lint e build com sucesso.
 - O preview automático do Cloudflare reportou falha de build para o commit `2ba49e9`. O log está no painel Cloudflare; não foi possível inspecionar o motivo neste ambiente. CI verde não significa preview/deploy Cloudflare funcional.
@@ -24,6 +24,8 @@ Branch base do PR: `recuperacao`
 - Rotina pg_cron proposta para expirar acesso no fim do período pago ou após três dias de inadimplência.
 
 ## Correções recentes
+- Configuração explícita no `supabase/config.toml` para todas as Edge Functions da Fase 2; o webhook Mercado Pago está com `verify_jwt = false` para permitir chamadas externas, mantendo a validação HMAC obrigatória no próprio handler. Endpoints autenticados mantêm `verify_jwt = true`.
+- CI ampliada para executar `deno check` nas Edge Functions, além de testes de domínio, lint e build.
 - Webhook de preapproval não pode reativar assinatura local cancelada/expirada nem uma assinatura com cancelamento agendado, mesmo que chegue evento atrasado de `authorized`.
 - Quando o provedor omite `next_payment_date` no cancelamento, o período final previamente salvo é preservado.
 - Testes unitários cobrem a resolução de status contra eventos atrasados.
@@ -40,7 +42,7 @@ Branch base do PR: `recuperacao`
 7. Validar que a política de expiração e tolerância de inadimplência corresponde aos Termos e ao comportamento real do Mercado Pago.
 8. Testar RLS, CORS, autenticação, contas admin/aluno e erros de funções publicadas.
 9. Investigar a falha de build do preview Cloudflare no log da tentativa do commit `2ba49e9`; não publicar produção para testar.
-10. Conferir Actions novamente no HEAD final. Os testes atuais são unitários/de domínio, não integração real de provedor.
+10. Conferir Actions novamente no HEAD final. O novo job `deno check` verifica tipos das Edge Functions, mas testes unitários/de domínio não substituem integração real de provedor.
 
 ## Secrets e bloqueios do proprietário
 Configure diretamente no Supabase de teste, nunca por chat nem em arquivos versionados:
