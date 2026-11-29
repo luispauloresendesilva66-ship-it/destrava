@@ -40,16 +40,15 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
     throw new HttpError(409, 'Você já possui uma assinatura ativa. Para trocar de plano, solicite ajuda ao suporte.')
   }
 
-  const { data: row, error: insertError } = await db.from('subscriptions').insert({
-    user_id: userId,
-    provider: 'mercadopago',
-    plan: item.plan,
-    status: 'pending',
-    billing_mode: 'recurring',
-    amount: item.amount,
-    currency: item.currency,
-  }).select('id').single()
-  if (insertError || !row) throw new HttpError(500, 'Não foi possível iniciar sua assinatura.')
+  const { data: intent, error: intentError } = await db.rpc('create_checkout_intent', {
+    p_user_id: userId,
+    p_plan: item.plan,
+    p_amount: item.amount,
+    p_currency: item.currency,
+  })
+  if (intentError) throw new HttpError(500, 'Não foi possível iniciar sua assinatura.')
+  if (!intent?.created) throw new HttpError(409, 'Você já possui uma assinatura em andamento ou um período pago ativo. Consulte sua conta de cobrança.')
+  const row = { id: intent.subscription_id }
 
   const callback = new URL('/planos', baseUrl).toString()
   const notification = `${env('SUPABASE_URL')}/functions/v1/mercado-pago-webhook`
@@ -72,7 +71,10 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
   })
   const result = await response.json().catch(() => null)
   if (!response.ok || !result?.id || !result?.init_point) {
-    await db.from('subscriptions').update({ metadata: { checkout_error: result?.message ?? 'Mercado Pago indisponível' } }).eq('id', row.id)
+    await db.from('subscriptions').update({
+      status: 'expired',
+      metadata: { checkout_error: result?.message ?? 'Mercado Pago indisponível', checkout_failed_at: new Date().toISOString() },
+    }).eq('id', row.id)
     console.error('Mercado Pago subscription creation failed', response.status, result?.message)
     throw new HttpError(502, 'O Mercado Pago não conseguiu iniciar a assinatura. Tente novamente mais tarde.')
   }

@@ -93,37 +93,17 @@ Deno.serve(async (req: Request) => {
           }
           const status = ['approved', 'rejected', 'cancelled', 'refunded', 'charged_back', 'in_process'].includes(payment.status)
             ? payment.status : 'pending'
-          const { error: paymentError } = await db.from('payments').upsert({
-            user_id: subscription.user_id,
-            subscription_id: subscription.id,
-            provider: 'mercadopago',
-            provider_payment_id: String(payment.id),
-            payment_type: 'subscription',
-            plan_granted: subscription.plan,
-            status,
-            amount: Number(payment.transaction_amount),
-            currency: payment.currency_id ?? 'BRL',
-            approved_at: status === 'approved' ? payment.date_approved ?? new Date().toISOString() : null,
-            raw_status_detail: payment.status_detail ?? null,
-            metadata: { preapproval_id: String(payment.preapproval_id) },
-          }, { onConflict: 'provider_payment_id' })
+          const { error: paymentError } = await db.rpc('apply_subscription_payment_event', {
+            p_subscription_id: subscription.id,
+            p_provider_payment_id: String(payment.id),
+            p_status: status,
+            p_amount: Number(payment.transaction_amount),
+            p_currency: payment.currency_id ?? 'BRL',
+            p_approved_at: status === 'approved' ? payment.date_approved ?? new Date().toISOString() : null,
+            p_status_detail: payment.status_detail ?? null,
+            p_metadata: { preapproval_id: String(payment.preapproval_id) },
+          })
           if (paymentError) throw paymentError
-          if (status === 'approved' && subscription.status === 'authorized' && !subscription.cancel_at_period_end) {
-            const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
-            if (planError) throw planError
-          }
-          if (status === 'rejected' && subscription.status === 'authorized') {
-            const { error: overdueError } = await db.from('subscriptions').update({ status: 'past_due' }).eq('id', subscription.id)
-            if (overdueError) throw overdueError
-          }
-          if (status === 'approved' && subscription.status === 'past_due') {
-            const { error: restoreError } = await db.from('subscriptions').update({ status: 'authorized' }).eq('id', subscription.id)
-            if (restoreError) throw restoreError
-            if (!subscription.cancel_at_period_end) {
-              const { error: planError } = await db.from('profiles').update({ plan: subscription.plan }).eq('id', subscription.user_id)
-              if (planError) throw planError
-            }
-          }
         }
       }
     }
