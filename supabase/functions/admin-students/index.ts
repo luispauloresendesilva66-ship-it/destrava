@@ -22,6 +22,7 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
 
   let query = db.from('profiles')
     .select('id, full_name, plan, role, created_at', { count: 'exact' })
+    .eq('role', 'student')
     .order('created_at', { ascending: false })
     .range(from, from + PAGE_SIZE - 1)
   if (search) {
