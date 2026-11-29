@@ -46,7 +46,8 @@ jobs:
             supabase/functions/admin-overview/index.ts \
             supabase/functions/admin-refund-queue/index.ts \
             supabase/functions/admin-refund-process/index.ts \
-            supabase/functions/admin-set-plan/index.ts
+            supabase/functions/admin-set-plan/index.ts \
+            supabase/functions/admin-students/index.ts
       - name: Lint frontend
         run: npm --workspace web run lint
       - name: Build frontend
