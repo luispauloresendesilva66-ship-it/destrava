@@ -18,7 +18,7 @@ begin
   if p_actor_id = p_target_user_id then
     raise exception 'Não é permitido alterar o próprio plano.';
   end if;
-  if p_plan not in ('free', 'gold', 'platinum') then
+  if p_plan not in ('free', 'gold') then
     raise exception 'Plano inválido.';
   end if;
   if not exists (select 1 from public.profiles where id = p_actor_id and role = 'admin') then
