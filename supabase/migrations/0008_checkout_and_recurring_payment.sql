@@ -97,7 +97,7 @@ begin
     from public.payments
    where provider_payment_id = p_provider_payment_id
    for update;
-  if found and (v_existing.user_id <> v_subscription.user_id or v_existing.subscription_id <> v_subscription.id) then
+  if found and (v_existing.user_id is distinct from v_subscription.user_id or v_existing.subscription_id is distinct from v_subscription.id) then
     raise exception 'Pagamento já associado a outro usuário ou assinatura.';
   end if;
 
