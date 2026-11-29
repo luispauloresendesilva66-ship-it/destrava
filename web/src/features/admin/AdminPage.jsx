@@ -47,6 +47,12 @@ export default function AdminPage(){
      <tbody>{data.refundQueue.map(item=><tr key={item.id}><td>{date(item.requested_at)}</td><td>{item.user_id.slice(0,8)}…</td><td>{item.payment_id.slice(0,8)}…</td><td>{item.status}</td><td>{item.reason}</td><td><button type="button" disabled={Boolean(actionId)} onClick={()=>reviewRefund(item.id,'approve')}>{actionId===item.id?'Processando…':'Reembolsar'}</button> <button type="button" disabled={Boolean(actionId)} onClick={()=>reviewRefund(item.id,'reject')}>Rejeitar</button></td></tr>)}</tbody>
     </table></div>:<p className="admin-empty">Nenhuma solicitação pendente.</p>}
    </section>
+   <section className="admin-panel"><h2>Histórico administrativo</h2>
+    {data.recentAudit?.length?<div className="admin-table-wrap"><table className="admin-table">
+     <thead><tr><th>Data</th><th>Ação</th><th>Alvo</th><th>Responsável (ID)</th><th>Detalhes</th></tr></thead>
+     <tbody>{data.recentAudit.map(item=><tr key={item.id}><td>{date(item.created_at)}</td><td>{item.action}</td><td>{item.target_type} {item.target_id?item.target_id.slice(0,8)+'…':''}</td><td>{item.actor_user_id?item.actor_user_id.slice(0,8)+'…':'Sistema'}</td><td>{JSON.stringify(item.details??{})}</td></tr>)}</tbody>
+    </table></div>:<p className="admin-empty">Nenhuma ação administrativa registrada.</p>}
+   </section>
   </>}
  </section>
 }
