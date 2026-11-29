@@ -228,6 +228,7 @@ declare
   v_subscription public.subscriptions%rowtype;
   v_status text;
   v_latest_payment_status text;
+  v_other_plan text;
 begin
   if p_status not in ('pending', 'authorized', 'paused', 'cancelled', 'expired', 'past_due') then
     raise exception 'Status de assinatura inválido.';
@@ -278,6 +279,24 @@ begin
 
   if v_status = 'authorized' then
     update public.profiles set plan = v_subscription.plan where id = v_subscription.user_id;
+  elsif v_status = 'expired' and v_subscription.status <> 'expired' then
+    select plan into v_other_plan
+      from public.subscriptions
+     where user_id = v_subscription.user_id
+       and id <> v_subscription.id
+       and (
+         (status = 'authorized' and (current_period_end is null or current_period_end > now()))
+         or (status = 'cancelled' and current_period_end > now())
+         or (status = 'past_due' and current_period_end + interval '3 days' > now())
+       )
+     order by current_period_end desc nulls last
+     limit 1;
+    update public.profiles
+       set plan = coalesce(v_other_plan, 'free')
+     where id = v_subscription.user_id;
+    insert into public.admin_audit_logs(actor_user_id, action, target_type, target_id, details)
+    values (null, 'subscription.access.expired', 'subscription', v_subscription.id::text,
+            jsonb_build_object('reason', 'provider_or_payment_expired'));
   end if;
 
   return v_status;
