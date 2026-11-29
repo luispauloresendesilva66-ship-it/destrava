@@ -478,3 +478,8 @@ import_map = "./functions/deno.json"
 enabled = true
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+[functions.admin-students]
+enabled = true
+verify_jwt = true
+import_map = "./functions/deno.json"
