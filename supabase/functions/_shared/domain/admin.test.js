@@ -15,5 +15,6 @@ describe('admin authorization helpers', () => {
     expect(validateAdminPlanChange({ userId: '00000000-0000-0000-0000-000000000001', plan: 'platinum' }).ok).toBe(true)
     expect(validateAdminPlanChange({ userId: 'not-a-uuid', plan: 'platinum' }).ok).toBe(false)
     expect(validateAdminPlanChange({ userId: '00000000-0000-0000-0000-000000000001', plan: 'root' }).ok).toBe(false)
+    expect(validateAdminPlanChange({ userId: '00000000-0000-0000-0000-000000000001', plan: 'platinum' }).ok).toBe(false)
   })
 })
