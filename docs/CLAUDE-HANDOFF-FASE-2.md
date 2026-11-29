@@ -67,3 +67,7 @@ Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibiliza
 - Webhook também trata cancelamento iniciado fora da Destrava: se o Mercado Pago omitir `next_payment_date`, calcula/preserva o período pago antes de sincronizar. O fluxo de recuperação de pagamento que chega antes do evento de assinatura também carrega o período local.
 - Um pagamento aprovado que chega depois de um cancelamento mantém o status cancelado, mas prorroga o fim do período pago em migration 0008, com auditoria.
 - Painel administrativo recebeu diretório paginado de alunos (20 por página), busca por nome/ID e alteração de plano via Edge Function protegida, com RPC e auditoria. Contas admin são excluídas da listagem/métricas de alunos.
+- Painel admin agora lista também as 20 assinaturas recentes, além dos pagamentos, reembolsos e auditoria.
+- Diretório de alunos com paginação, busca e alteração administrativa de plano. O endpoint lista somente perfis `student`; contas administrativas não entram nos indicadores.
+- Platinum continua indisponível: bloqueado no formulário, na validação de domínio e na RPC SQL de alteração manual de plano.
+- Atenção ao CI: run #137 falhou porque o teste ainda esperava que Platinum fosse aceito, embora a regra tenha sido restringida. O teste foi corrigido no commit `a3ce9d05ad7d910c26400a918de8cea4f9fb9557`; ainda falta observar uma execução verde no HEAD atual. Run #129, anterior à restrição de Platinum, passou com testes, Deno check, lint e build.
