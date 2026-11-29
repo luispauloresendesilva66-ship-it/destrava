@@ -27,8 +27,11 @@ begin
        select 1
          from public.subscriptions active
         where active.user_id = es.user_id
-          and active.status = 'authorized'
-          and (active.current_period_end is null or active.current_period_end > now())
+          and (
+            (active.status = 'authorized' and (active.current_period_end is null or active.current_period_end > now()))
+            or (active.status = 'cancelled' and active.current_period_end > now())
+            or (active.status = 'past_due' and active.current_period_end + interval '3 days' > now())
+          )
      )
   ),
   downgraded as (
