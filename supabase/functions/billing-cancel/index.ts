@@ -1,19 +1,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { HttpError, json, withAuth } from '../_shared/http.js'
+import { resolveCancellationAccessUntil } from '../_shared/domain/subscription-period.js'
 const env = (name: string): string => Deno.env.get(name) ?? ''
 const authClient = createClient(env('SUPABASE_URL'), env('SUPABASE_ANON_KEY'))
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
-
-function addOneCalendarMonth(value: string): string | null {
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return null
-  const day = date.getUTCDate()
-  date.setUTCDate(1)
-  date.setUTCMonth(date.getUTCMonth() + 1)
-  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate()
-  date.setUTCDate(Math.min(day, lastDay))
-  return date.toISOString()
-}
 
 Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) => {
   const token = env('MERCADOPAGO_ACCESS_TOKEN')
@@ -32,10 +22,7 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
     return json({ ok: true, alreadyCancelled: true, accessUntil: subscription.current_period_end })
   }
 
-  // Preserve the last known paid-through date. If it is absent, use the provider's
-  // next payment date; as a final fallback, derive one monthly cycle from the latest
-  // approved charge. A subscription with no approved charge expires immediately.
-  let fallbackPeriodEnd: string | null = null
+  let latestApprovedAt: string | null = null
   if (!subscription.current_period_end) {
     const { data: latestPayment, error: paymentError } = await db.from('payments')
       .select('approved_at')
@@ -46,7 +33,7 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
       .limit(1)
       .maybeSingle()
     if (paymentError) throw new HttpError(500, 'Não foi possível confirmar o último pagamento da assinatura.')
-    if (latestPayment?.approved_at) fallbackPeriodEnd = addOneCalendarMonth(latestPayment.approved_at)
+    latestApprovedAt = latestPayment?.approved_at ?? null
   }
 
   const response = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(subscription.provider_subscription_id)}`, {
@@ -60,13 +47,11 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
     throw new HttpError(502, 'O Mercado Pago não confirmou o cancelamento.')
   }
 
-  const providerPeriodEnd = typeof result.next_payment_date === 'string' && !Number.isNaN(Date.parse(result.next_payment_date))
-    ? result.next_payment_date : null
-  const accessUntil = subscription.current_period_end
-    ?? providerPeriodEnd
-    ?? fallbackPeriodEnd
-    ?? new Date().toISOString()
-
+  const accessUntil = resolveCancellationAccessUntil({
+    currentPeriodEnd: subscription.current_period_end,
+    providerNextPaymentDate: result.next_payment_date,
+    latestApprovedAt,
+  })
   const { error: updateError } = await db.from('subscriptions').update({
     status: 'cancelled',
     cancel_at_period_end: true,
