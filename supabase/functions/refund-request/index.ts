@@ -19,6 +19,7 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
   if (existingError) throw new HttpError(500, 'Não foi possível verificar solicitações anteriores.')
   if (existing) throw new HttpError(409, 'Já existe uma solicitação de reembolso para este pagamento.')
   const { data: request, error: insertError } = await db.from('refund_requests').insert({ user_id: userId, payment_id: paymentId, reason }).select('id, status, requested_at').single()
+  if (insertError?.code === '23505') throw new HttpError(409, 'Já existe uma solicitação de reembolso para este pagamento.')
   if (insertError || !request) throw new HttpError(500, 'Não foi possível registrar sua solicitação.')
   return json({ ok: true, request })
 }, authClient))
