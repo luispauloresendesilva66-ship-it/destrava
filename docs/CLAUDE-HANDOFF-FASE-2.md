@@ -3,7 +3,7 @@
 Data: 28/11/2026
 Repositório: luispauloresendesilva66-ship-it/destrava
 Branch: fase-2-comercial-admin
-PR: https://github.com/luispauloresendesila66-ship-it/destrava/pull/1
+PR: https://github.com/luispauloresendesilva66-ship-it/destrava/pull/1
 Base do PR: recuperacao
 
 ## Estado atual
@@ -28,7 +28,7 @@ Base do PR: recuperacao
 - UI inicial de planos e painel administrativo.
 - Webhook usa HMAC, janela de timestamp de cinco minutos, busca server-side e claim atômico.
 - Reembolsos avulsos usam claim, chave de idempotência estável e finalização atômica; reembolso de assinatura permanece bloqueado para análise manual.
-- Checkout usa RPC com lock no perfil para evitar duas intenções simultâneas.
+- Checkout usa RPC com lock no perfil para evitar duas intenções simultâneas. O webhook de pagamento também recupera a assinatura pelo external_reference se a notificação de pagamento chegar antes da notificação de preapproval.
 
 ## Revisões obrigatórias
 1. Revisar SQL das migrations 0004–0008 e aplicar em Supabase local/de teste. Confirmar funções, permissões, constraints e retorno JSONB.

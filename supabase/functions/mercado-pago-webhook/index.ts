@@ -82,11 +82,41 @@ Deno.serve(async (req: Request) => {
       const payment = await response.json()
       if (!response.ok) throw new Error('Could not fetch payment from Mercado Pago')
       if (payment.preapproval_id) {
-        const { data: subscription, error: subscriptionError } = await db.from('subscriptions')
+        const { data: matchedSubscription, error: subscriptionError } = await db.from('subscriptions')
           .select('id, user_id, plan, amount, currency, status, cancel_at_period_end')
           .eq('provider_subscription_id', String(payment.preapproval_id))
           .maybeSingle()
         if (subscriptionError) throw subscriptionError
+        let subscription = matchedSubscription
+        // Payment notifications can arrive before the preapproval notification. Resolve the
+        // provider resource and its external_reference rather than silently dropping the payment.
+        if (!subscription) {
+          const preapprovalResponse = await fetch(`https://api.mercadopago.com/preapproval/${encodeURIComponent(payment.preapproval_id)}`, {
+            headers: { Authorization: `Bearer ${token}` },
+          })
+          const preapproval = await preapprovalResponse.json()
+          if (!preapprovalResponse.ok || !preapproval.external_reference) {
+            throw new Error('Could not resolve the local subscription for this payment')
+          }
+          const { data: recovered, error: recoveredError } = await db.from('subscriptions')
+            .select('id, user_id, plan, amount, currency, status, cancel_at_period_end')
+            .eq('id', String(preapproval.external_reference))
+            .maybeSingle()
+          if (recoveredError) throw recoveredError
+          if (!recovered) throw new Error('Subscription reference not found for recurring payment')
+          subscription = recovered
+          const mapped = resolveSubscriptionStatus(preapproval.status, subscription.status, subscription.cancel_at_period_end)
+          const { error: syncError } = await db.rpc('sync_subscription_from_provider', {
+            p_subscription_id: subscription.id,
+            p_provider_subscription_id: String(payment.preapproval_id),
+            p_status: mapped,
+            p_period_start: preapproval.date_created ?? null,
+            p_period_end: preapproval.next_payment_date ?? null,
+            p_next_payment_at: preapproval.next_payment_date ?? null,
+            p_status_detail: preapproval.status ?? null,
+          })
+          if (syncError) throw syncError
+        }
         if (subscription) {
           if (Number(payment.transaction_amount) !== Number(subscription.amount) || (payment.currency_id ?? 'BRL') !== subscription.currency) {
             throw new Error('Payment amount or currency does not match the stored subscription')
