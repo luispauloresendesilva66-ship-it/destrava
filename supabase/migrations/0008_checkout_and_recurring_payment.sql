@@ -124,11 +124,11 @@ begin
   returning id into v_payment_id;
 
   if p_status = 'approved'
-     and v_subscription.status in ('authorized', 'past_due')
+     and v_subscription.status in ('pending', 'authorized', 'past_due')
      and not v_subscription.cancel_at_period_end then
     update public.subscriptions set status = 'authorized' where id = v_subscription.id;
     update public.profiles set plan = v_subscription.plan where id = v_subscription.user_id;
-  elsif p_status = 'rejected' and v_subscription.status = 'authorized' then
+  elsif p_status = 'rejected' and v_subscription.status in ('pending', 'authorized') then
     update public.subscriptions set status = 'past_due' where id = v_subscription.id;
   elsif p_status in ('refunded', 'charged_back') then
     update public.subscriptions set status = 'expired' where id = v_subscription.id;

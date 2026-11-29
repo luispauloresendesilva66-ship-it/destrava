@@ -227,6 +227,7 @@ as $$
 declare
   v_subscription public.subscriptions%rowtype;
   v_status text;
+  v_latest_payment_status text;
 begin
   if p_status not in ('pending', 'authorized', 'paused', 'cancelled', 'expired', 'past_due') then
     raise exception 'Status de assinatura inválido.';
@@ -241,9 +242,24 @@ begin
   end if;
 
   v_status := p_status;
-  if p_status = 'authorized'
-     and (v_subscription.status in ('cancelled', 'expired') or v_subscription.cancel_at_period_end) then
-    v_status := case when v_subscription.status = 'expired' then 'expired' else 'cancelled' end;
+  if p_status = 'authorized' then
+    if v_subscription.status in ('cancelled', 'expired') or v_subscription.cancel_at_period_end then
+      v_status := case when v_subscription.status = 'expired' then 'expired' else 'cancelled' end;
+    else
+      select status into v_latest_payment_status
+        from public.payments
+       where subscription_id = p_subscription_id
+       order by created_at desc
+       limit 1;
+      if v_latest_payment_status = 'approved' then
+        v_status := 'authorized';
+      elsif v_latest_payment_status = 'rejected' then
+        v_status := 'past_due';
+      else
+        -- A preapproval being authorized is not itself proof that a charge was paid.
+        v_status := case when v_subscription.status = 'past_due' then 'past_due' else 'pending' end;
+      end if;
+    end if;
   end if;
 
   update public.subscriptions
