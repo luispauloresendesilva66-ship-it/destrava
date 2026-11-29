@@ -128,6 +128,19 @@ begin
      and not v_subscription.cancel_at_period_end then
     update public.subscriptions set status = 'authorized' where id = v_subscription.id;
     update public.profiles set plan = v_subscription.plan where id = v_subscription.user_id;
+  elsif p_status = 'approved' and v_subscription.status = 'cancelled' then
+    -- A payment can be approved after the cancellation request/webhook. Keep the
+    -- cancellation, but never discard the paid month represented by that charge.
+    update public.subscriptions
+       set current_period_end = greatest(
+         coalesce(current_period_end, coalesce(p_approved_at, now())),
+         coalesce(p_approved_at, now()) + interval '1 month'
+       )
+     where id = v_subscription.id;
+    update public.profiles set plan = v_subscription.plan where id = v_subscription.user_id;
+    insert into public.admin_audit_logs(actor_user_id, action, target_type, target_id, details)
+    values (null, 'subscription.payment.approved_after_cancel', 'subscription', v_subscription.id::text,
+            jsonb_build_object('paymentId', v_payment_id, 'providerPaymentId', p_provider_payment_id));
   elsif p_status = 'rejected' and v_subscription.status in ('pending', 'authorized') then
     update public.subscriptions set status = 'past_due' where id = v_subscription.id;
   elsif p_status in ('refunded', 'charged_back') then
