@@ -2,18 +2,18 @@
 import { createClient } from '@supabase/supabase-js'
 import { resolveSubscriptionStatus, validateMercadoPagoSignature } from '../_shared/domain/mercado-pago-webhook.js'
 
-const env = (name) => Deno.env.get(name)
+const env = (name: string): string => Deno.env.get(name) ?? ''
 const db = createClient(env('SUPABASE_URL'), env('SUPABASE_SERVICE_ROLE_KEY'))
 const token = env('MERCADOPAGO_ACCESS_TOKEN')
 const secret = env('MERCADOPAGO_WEBHOOK_SECRET')
 
 const respond = (status = 200) => new Response(null, { status })
-const fail = (message, status = 500) => {
+const fail = (message: string, status = 500) => {
   console.error(message)
   return respond(status)
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204 })
   if (req.method !== 'POST') return respond(405)
   if (!token || !secret) return fail('Mercado Pago webhook secrets are missing', 503)
@@ -164,11 +164,12 @@ Deno.serve(async (req) => {
     }).eq('id', event.id)
     if (doneError) throw doneError
     return respond(200)
-  } catch (error) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error ?? 'processing_error')
     await db.from('payment_webhook_events').update({
       processing_status: 'failed',
-      last_error: String(error?.message ?? 'processing_error').slice(0, 500),
+      last_error: message.slice(0, 500),
     }).eq('id', event.id)
-    return fail(error?.message ?? 'Webhook processing failed')
+    return fail(message || 'Webhook processing failed')
   }
 })
