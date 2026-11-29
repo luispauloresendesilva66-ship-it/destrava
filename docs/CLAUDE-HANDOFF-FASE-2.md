@@ -2,59 +2,56 @@
 
 Data: 28/11/2026
 Repositório: `luispauloresendesilva66-ship-it/destrava`
-Branch de trabalho: `fase-2-comercial-admin`
+Branch: `fase-2-comercial-admin`
 PR: https://github.com/luispauloresendesilva66-ship-it/destrava/pull/1
-Branch base do PR: `recuperacao`
+Base do PR: `recuperacao`
 
-## Estado confirmado
-- HEAD atualizado nesta revisão: o commit mais recente deve ser consultado na branch `fase-2-comercial-admin`; esta documentação acompanha a configuração de funções e o type-check.
-- A branch de trabalho está 28 commits à frente de `recuperacao`, sem commits atrás, e o PR continua aberto em modo draft.
-- No HEAD anterior, GitHub Actions concluiu testes de domínio, lint e build com sucesso.
-- O preview automático do Cloudflare reportou falha de build para o commit `2ba49e9`. O log está no painel Cloudflare; não foi possível inspecionar o motivo neste ambiente. CI verde não significa preview/deploy Cloudflare funcional.
-- Não foi feito merge, deploy, alteração da `main` nem alteração no Supabase de produção.
+## Estado do código confirmado nesta revisão
+- HEAD desta revisão: `7e77035237d5963226678928334ff89146506653` (consulte a branch para confirmar se houve commits posteriores).
+- A branch continua isolada de `main` e `recuperacao`; o PR permanece draft e não foi mesclado.
+- O HEAD anterior `7f6636f7e7aad02a1850d376e551e9942de991c3` passou em testes de domínio, Deno check, lint e build.
+- Para o HEAD `7e77035`, a execução de CI foi iniciada e os passos de testes de domínio, Deno check, lint e build foram observados como aprovados em uma das execuções; aguardar conclusão final da execução no GitHub antes de declarar o commit validado.
+- O preview Cloudflare falhou em commit anterior; ainda não há log acessível para confirmar a causa.
+- Nenhuma migration foi aplicada, nenhuma Edge Function foi publicada e nenhum deploy/merge foi realizado por esta revisão.
 
-## O que existe no código
-- Migrations `0004_billing_admin.sql`, `0005_admin_atomic_plan_change.sql`, `0006_subscription_expiry.sql`.
-- Tabelas de assinaturas, pagamentos, eventos de webhook, solicitações de reembolso e auditoria, com RLS e acesso privilegiado via Edge Functions.
-- RPC `admin_set_profile_plan` para mudança manual de plano e auditoria na mesma transação.
-- Edge Functions: `billing-checkout`, `billing-account`, `billing-cancel`, `mercado-pago-webhook`, `refund-request`, `admin-overview`, `admin-refund-queue`, `admin-refund-process`, `admin-set-plan`.
-- Checkout recorrente Gold (R$ 39,99/mês) pelo Mercado Pago. Platinum, certificado avulso e combo continuam indisponíveis.
-- Interface inicial de planos e painel administrativo.
-- Reembolso de pagamentos avulsos é enviado ao Mercado Pago pelo endpoint administrativo; reembolso de assinatura é deliberadamente bloqueado e encaminhado para análise manual.
-- Rotina pg_cron proposta para expirar acesso no fim do período pago ou após três dias de inadimplência.
+## Novas alterações nesta revisão
+Migration nova: `0007_financial_atomicity.sql`.
+- Adiciona lease `processing_started_at` para eventos de webhook e solicitações de reembolso.
+- Cria `claim_payment_webhook_event`: registra e adquire evento atomicamente, bloqueia processamento concorrente e permite recuperar eventos abandonados após cinco minutos.
+- Cria `claim_refund_request`: reserva aprovação/rejeição atomicamente, valida admin e elegibilidade do pagamento, e grava auditoria.
+- Cria `fail_refund_request`: registra falha de provedor e libera a solicitação para reconciliação.
+- Cria `finalize_refund_request`: atualiza pagamento, solicitação e auditoria na mesma transação; é idempotente quando o mesmo reembolso já foi finalizado.
+- Cria `sync_subscription_from_provider`: sincroniza status da assinatura e perfil em transação, preservando cancelamento/expiração locais contra autorização atrasada.
+- Webhook agora utiliza claim atômico e a sincronização transacional da assinatura.
+- Endpoint administrativo de reembolso usa reserva transacional, chave de idempotência estável do Mercado Pago e finalização transacional.
+- Validação HMAC passou a rejeitar timestamps fora de uma janela de cinco minutos; testes usam timestamps dinâmicos e cobrem assinatura expirada.
 
-## Correções recentes
-- Configuração explícita no `supabase/config.toml` para todas as Edge Functions da Fase 2; o webhook Mercado Pago está com `verify_jwt = false` para permitir chamadas externas, mantendo a validação HMAC obrigatória no próprio handler. Endpoints autenticados mantêm `verify_jwt = true`.
-- CI ampliada para executar `deno check` nas Edge Functions, além de testes de domínio, lint e build.
-- Webhook de preapproval não pode reativar assinatura local cancelada/expirada nem uma assinatura com cancelamento agendado, mesmo que chegue evento atrasado de `authorized`.
-- Quando o provedor omite `next_payment_date` no cancelamento, o período final previamente salvo é preservado.
-- Testes unitários cobrem a resolução de status contra eventos atrasados.
-- Índice único parcial está sendo adicionado para impedir duas solicitações ativas de reembolso para o mesmo pagamento.
-- Retorno do checkout usa a rota existente `/planos`; não apontar para uma rota sem componente.
+## O que ainda precisa ser revisado/corrigido
+1. Fazer revisão SQL da migration 0007 e executar em banco local/Supabase de teste. Confirmar funções, permissões, tipos retornados e comportamento real de concorrência.
+2. Revisar fluxo de cobrança em `billing-checkout`: concorrência de checkouts do mesmo usuário e reconciliação de assinaturas criadas no Mercado Pago quando o update local falha.
+3. Revisar fluxo de pagamento de assinatura para eventos de chargeback/reembolso: definir política de revogação de acesso e implementar atualização transacional.
+4. Revisar cancelamento concorrente e reconciliação quando Mercado Pago confirma, mas o banco falha.
+5. Validar `0006_subscription_expiry.sql`: disponibilidade de `pg_cron`, schema `cron`, job sem duplicidade e política de três dias de tolerância.
+6. Conferir o schema real de `profiles`, constraints e todas as FKs no ambiente de teste.
+7. Homologar com credenciais de teste Mercado Pago: checkout, aprovação, recusa, renovação, cancelamento, webhook duplicado, atraso, falha, reembolso e chargeback.
+8. Testar reembolso com timeout depois do sucesso do provedor e confirmar reconciliação pelo mesmo `X-Idempotency-Key`.
+9. Testar autenticação, RLS, admin/aluno, CORS e funções publicadas.
+10. Investigar falha do preview Cloudflare no log da execução do commit antigo; não publicar produção para testar.
+11. Confirmar CI verde no HEAD final.
 
-## Revisões e homologações ainda obrigatórias
-1. Inspecionar integralmente as migrations e validar compatibilidade no Supabase de teste. Confirmar a extensão `pg_cron`, o schema `cron`, a permissão para criar o job e a execução agendada.
-2. Verificar o schema real de `profiles` e todas as relações/FKs usadas pelas Edge Functions.
-3. Homologar com credenciais de teste Mercado Pago: criar assinatura, aprovar, recusar, cancelar, renovar, reentregar webhook e verificar duplicidade.
-4. Rever concorrência/idempotência do webhook: duas entregas simultâneas do mesmo evento ainda precisam de proteção transacional/lock no banco; o upsert e o registro de eventos não substituem teste concorrente.
-5. Implementar e homologar tratamento explícito de chargeback/reembolso de assinatura e cancelamento da recorrência no provedor quando necessário.
-6. Rever atomicidade entre Mercado Pago e banco em reembolsos. Se o provedor confirmar e o update local falhar, reconciliar pelo ID do reembolso sem criar outro.
-7. Validar que a política de expiração e tolerância de inadimplência corresponde aos Termos e ao comportamento real do Mercado Pago.
-8. Testar RLS, CORS, autenticação, contas admin/aluno e erros de funções publicadas.
-9. Investigar a falha de build do preview Cloudflare no log da tentativa do commit `2ba49e9`; não publicar produção para testar.
-10. Conferir Actions novamente no HEAD final. O novo job `deno check` verifica tipos das Edge Functions, mas testes unitários/de domínio não substituem integração real de provedor.
-
-## Secrets e bloqueios do proprietário
-Configure diretamente no Supabase de teste, nunca por chat nem em arquivos versionados:
+## Configuração necessária em ambiente de teste
+Secrets configurados diretamente no Supabase de teste:
 - `MERCADOPAGO_ACCESS_TOKEN` (token de teste)
 - `MERCADOPAGO_WEBHOOK_SECRET`
 - `APP_BASE_URL`
-- `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` conforme o ambiente Supabase
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
 
-O proprietário precisa ter acesso ao Supabase de teste e ao Mercado Pago de teste para a homologação. O acesso ao painel Cloudflare não está disponível para o usuário neste momento; não depender dele para continuar revisão de código. Não pedir nem compartilhar service-role key ou tokens no chat.
+Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibilizar Supabase e Mercado Pago de teste para homologação. O acesso ao painel Cloudflare ainda não está disponível ao proprietário.
 
-## Regras
-- Não fazer merge, deploy, aplicar migrations ou alterar dados reais sem autorização operacional explícita.
-- Não alterar `main`, `recuperacao` ou o site publicado.
-- Não ativar Platinum nem pagamentos avulsos enquanto os benefícios/fluxos não estiverem implementados.
-- Não afirmar que cobrança está pronta para produção antes da homologação completa.
+## Regras operacionais
+- Não fazer merge, deploy, aplicar migration em produção nem alterar dados reais sem autorização operacional explícita.
+- Não alterar `main`, `recuperacao` ou a versão publicada.
+- Não ativar Platinum, certificados ou combos enquanto os fluxos/benefícios não estiverem implementados.
+- Não afirmar que pagamentos estão prontos para produção sem homologação real.
