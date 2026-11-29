@@ -64,3 +64,5 @@ Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibiliza
 - Nenhuma migration foi aplicada; nenhuma Edge Function foi publicada; nenhum deploy ou merge foi realizado.
 - Ajuste da integração com o Mercado Pago: o cancelamento envia `status: "canceled"` conforme a documentação oficial; a normalização aceita tanto `canceled` quanto `cancelled` nas respostas/webhooks e converte para o status interno `cancelled`. Teste de domínio cobre as duas variantes.
 - Painel administrativo ampliado com as 20 ações mais recentes da trilha de auditoria.
+- Webhook também trata cancelamento iniciado fora da Destrava: se o Mercado Pago omitir `next_payment_date`, calcula/preserva o período pago antes de sincronizar. O fluxo de recuperação de pagamento que chega antes do evento de assinatura também carrega o período local.
+- Um pagamento aprovado que chega depois de um cancelamento mantém o status cancelado, mas prorroga o fim do período pago em migration 0008, com auditoria.
