@@ -13,5 +13,6 @@ export function validateAdminPlanChange(input) {
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
   if (!uuid.test(userId)) return { ok: false, error: 'Aluno inválido.' }
   if (!plan) return { ok: false, error: 'Plano inválido.' }
+  if (plan === 'platinum') return { ok: false, error: 'O plano Platinum ainda não está disponível.' }
   return { ok: true, value: { userId, plan } }
 }
