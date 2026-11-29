@@ -146,6 +146,14 @@ export default function AdminPage() {
       </section>
 
       <section className="admin-panel">
+        <h2>Assinaturas recentes</h2>
+        <div className="admin-table-wrap"><table className="admin-table">
+          <thead><tr><th>Data</th><th>Aluno (ID)</th><th>Plano</th><th>Status</th><th>Valor</th><th>Acesso até</th></tr></thead>
+          <tbody>{data.recentSubscriptions?.length ? data.recentSubscriptions.map((subscription) => <tr key={subscription.id}><td>{date(subscription.created_at)}</td><td>{subscription.user_id.slice(0, 8)}…</td><td>{subscription.plan}</td><td>{subscription.status}</td><td>{money(subscription.amount, subscription.currency)}</td><td>{date(subscription.current_period_end)}</td></tr>) : <tr><td colSpan="6" className="admin-empty">Nenhuma assinatura registrada ainda.</td></tr>}</tbody>
+        </table></div>
+      </section>
+
+      <section className="admin-panel">
         <h2>Solicitações de reembolso</h2>
         {data.refundQueue?.length ? <div className="admin-table-wrap"><table className="admin-table">
           <thead><tr><th>Data</th><th>Aluno</th><th>Pagamento</th><th>Status</th><th>Motivo</th><th>Ações</th></tr></thead>
