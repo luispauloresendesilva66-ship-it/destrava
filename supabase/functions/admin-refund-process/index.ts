@@ -18,6 +18,13 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
   const note = typeof body?.note === 'string' ? body.note.trim().slice(0, 1000) : ''
   if (!UUID.test(requestId) || !['approve', 'reject'].includes(action)) throw new HttpError(400, 'Ação inválida.')
 
+  // Rejecting a request is a local administrative action and needs no provider token.
+  // For approvals, validate configuration before claiming the row so it cannot remain
+  // in "processing" merely because the secret is missing.
+  if (action === 'approve' && !token) {
+    throw new HttpError(503, 'Reembolsos ainda não estão configurados.')
+  }
+
   const { data: claim, error: claimError } = await db.rpc('claim_refund_request', {
     p_request_id: requestId,
     p_actor_id: userId,
@@ -34,7 +41,6 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
   }
   if (!claim?.claimed) throw new HttpError(409, 'Esta solicitação já está sendo processada ou foi analisada.')
   if (action === 'reject') return json({ ok: true, status: 'rejected' })
-  if (!token) throw new HttpError(503, 'Reembolsos ainda não estão configurados.')
 
   const response = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(claim.provider_payment_id)}/refunds`, {
     method: 'POST',
