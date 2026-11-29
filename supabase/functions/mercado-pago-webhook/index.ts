@@ -120,7 +120,7 @@ Deno.serve(async (req: Request) => {
             throw new Error('Could not resolve the local subscription for this payment')
           }
           const { data: recovered, error: recoveredError } = await db.from('subscriptions')
-            .select('id, user_id, plan, amount, currency, status, cancel_at_period_end')
+            .select('id, user_id, plan, amount, currency, status, current_period_end, cancel_at_period_end')
             .eq('id', String(preapproval.external_reference))
             .maybeSingle()
           if (recoveredError) throw recoveredError
