@@ -66,3 +66,4 @@ Nunca colocar tokens em Git, logs ou chat. O proprietário precisa disponibiliza
 - Painel administrativo ampliado com as 20 ações mais recentes da trilha de auditoria.
 - Webhook também trata cancelamento iniciado fora da Destrava: se o Mercado Pago omitir `next_payment_date`, calcula/preserva o período pago antes de sincronizar. O fluxo de recuperação de pagamento que chega antes do evento de assinatura também carrega o período local.
 - Um pagamento aprovado que chega depois de um cancelamento mantém o status cancelado, mas prorroga o fim do período pago em migration 0008, com auditoria.
+- Painel administrativo recebeu diretório paginado de alunos (20 por página), busca por nome/ID e alteração de plano via Edge Function protegida, com RPC e auditoria. Contas admin são excluídas da listagem/métricas de alunos.
