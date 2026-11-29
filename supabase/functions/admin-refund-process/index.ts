@@ -8,7 +8,6 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) => {
   const token = env('MERCADOPAGO_ACCESS_TOKEN')
-  if (!token) throw new HttpError(503, 'Reembolsos ainda não estão configurados.')
   const { data: actor, error: actorError } = await db.from('profiles').select('role').eq('id', userId).maybeSingle()
   if (actorError) throw new HttpError(500, 'Não foi possível validar a permissão administrativa.')
   if (!isAdminProfile(actor)) throw new HttpError(403, 'Acesso restrito à administração.')
@@ -35,6 +34,7 @@ Deno.serve(withAuth(async ({ req, userId }: { req: Request; userId: string }) =>
   }
   if (!claim?.claimed) throw new HttpError(409, 'Esta solicitação já está sendo processada ou foi analisada.')
   if (action === 'reject') return json({ ok: true, status: 'rejected' })
+  if (!token) throw new HttpError(503, 'Reembolsos ainda não estão configurados.')
 
   const response = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(claim.provider_payment_id)}/refunds`, {
     method: 'POST',

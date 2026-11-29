@@ -253,7 +253,7 @@ begin
          current_period_end = coalesce(p_period_end, current_period_end),
          next_payment_at = p_next_payment_at,
          cancelled_at = case when v_status = 'cancelled' then coalesce(cancelled_at, now()) else cancelled_at end,
-         metadata = jsonb_build_object('status_detail', p_status_detail)
+         metadata = coalesce(metadata, '{}'::jsonb) || jsonb_build_object('status_detail', p_status_detail)
    where id = p_subscription_id;
 
   if v_status = 'authorized' then
