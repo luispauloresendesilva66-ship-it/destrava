@@ -136,8 +136,11 @@ begin
       from public.subscriptions
      where user_id = v_subscription.user_id
        and id <> v_subscription.id
-       and status = 'authorized'
-       and (current_period_end is null or current_period_end > now())
+       and (
+         (status = 'authorized' and (current_period_end is null or current_period_end > now()))
+         or (status = 'cancelled' and current_period_end > now())
+         or (status = 'past_due' and current_period_end + interval '3 days' > now())
+       )
      order by current_period_end desc nulls last
      limit 1;
     update public.profiles
