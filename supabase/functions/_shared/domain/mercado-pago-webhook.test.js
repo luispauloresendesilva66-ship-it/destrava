@@ -59,7 +59,8 @@ describe('subscription webhook lifecycle', () => {
   it('accepts provider authorization when no cancellation exists', () => {
     expect(resolveSubscriptionStatus('authorized', 'pending', false)).toBe('authorized')
   })
-  it('maps provider cancellation and pause states', () => {
+  it('maps both provider cancellation spellings and pause states', () => {
+    expect(resolveSubscriptionStatus('canceled', 'authorized')).toBe('cancelled')
     expect(resolveSubscriptionStatus('cancelled', 'authorized')).toBe('cancelled')
     expect(resolveSubscriptionStatus('paused', 'authorized')).toBe('paused')
   })
