@@ -119,7 +119,7 @@ export default function AdminPage() {
                 <td>{student.role}</td>
                 <td>
                   <select aria-label={`Plano de ${student.full_name || student.id}`} value={studentPlans[student.id] ?? student.plan} onChange={(event) => setStudentPlans((current) => ({ ...current, [student.id]: event.target.value }))}>
-                    <option value="free">Grátis</option><option value="gold">Gold</option><option value="platinum">Platinum</option>
+                    <option value="free">Grátis</option><option value="gold">Gold</option><option value="platinum" disabled>Platinum (em preparação)</option>
                   </select>
                 </td>
                 <td>{date(student.created_at)}</td>
